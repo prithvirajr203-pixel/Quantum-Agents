@@ -1,0 +1,9 @@
+{
+  "name": "xexnaro-poster-generator",
+  "version": "1.0.0",
+  "description": "Poster generator server for Xexnaro (xexnaro.in) - one service per poster, details read from the website, styles and background pictures made live on Google Colab.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "generate": "node cli.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "archiver": "^7.0.1", "express": "^4.21.2", "puppeteer": "^24.0.0" }
+}

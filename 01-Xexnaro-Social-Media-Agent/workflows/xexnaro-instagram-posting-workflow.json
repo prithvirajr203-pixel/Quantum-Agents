@@ -1,0 +1,712 @@
+{
+  "name": "Xexnaro",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {
+          "maxTokensToSample": 4096
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        544
+      ],
+      "id": "b6e20ab8-31a2-474d-8883-b27cc791f035",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "NX7z2UClvZ9fCRgR",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1,
+                3,
+                5
+              ],
+              "triggerAtHour": 10,
+              "triggerAtMinute": 5
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -2576,
+        336
+      ],
+      "id": "4a9e180f-45d3-4fd3-b437-f9fb5b2aa72e",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        320
+      ],
+      "id": "01ef9d6f-670c-462c-99f4-c74d794b4e21",
+      "name": "Wait",
+      "webhookId": "d7f00f25-c899-48d6-bb7c-19ce7532aca0"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.instagram.com/v27.0/17841476271109917/media",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "image_url",
+              "value": "={{ $('Build Instagram Payload').item.json.image_url }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $json.caption }}"
+            },
+            {
+              "name": "access_token",
+              "value": "=IGAANP3SXBKZANBZAGYtZA2dQOFRXYlRVaWptVUtfWVFPcThDY1FCSFVEWmVJWTh6N3Y1WWowMlJ5WHQ1WW1OOUFLVlVpSUh5ZAzVRWlpta1hCMjdJb3FvMnZATOWRSeUxxTGVMeEZAvX3picld5TTNGdUpZANGJwb0V1VWtUQ0NwVDhiQQZDZ"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1056,
+        304
+      ],
+      "id": "cffbad4c-67c1-4111-b461-4cbddc4024b1",
+      "name": "Insta media",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.instagram.com/v27.0/17841476271109917/media_publish",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $('Insta media').item.json.id }}"
+            },
+            {
+              "name": "access_token",
+              "value": "IGAANP3SXBKZANBZAGYtZA2dQOFRXYlRVaWptVUtfWVFPcThDY1FCSFVEWmVJWTh6N3Y1WWowMlJ5WHQ1WW1OOUFLVlVpSUh5ZAzVRWlpta1hCMjdJb3FvMnZATOWRSeUxxTGVMeEZAvX3picld5TTNGdUpZANGJwb0V1VWtUQ0NwVDhiQQZDZ"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1600,
+        304
+      ],
+      "id": "d96ec087-502d-4b83-81c9-efd741faab76",
+      "name": "Post"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cleanText = `\nXexnaro - Build Online. Grow Beyond.\n\nXexnaro is a digital growth partner that helps startups and businesses build their online presence with websites, mobile apps, digital marketing, AI automation and secure cloud systems, all in one place.\n\nCore features:\n- Web Development\n- Mobile Apps\n- SEO & Social Ads\n- AI Automation\n- Brand Design\n- Analytics & Reporting\n\nOur promise:\nBuilt on trust, driven by results. Transparent process, consistent effort, close collaboration and measurable results.\n\nWebsite:\nwww.xexnaro.in\n`;\n\nreturn { json: { cleanText } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1872,
+        320
+      ],
+      "id": "d6ace4d6-5afe-4a9e-913e-ad9ff2f9e269",
+      "name": "Code in JavaScript",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f34634f4-6998-47c5-be23-d369d5d94840",
+              "leftValue": "={{ $json.Approval }}",
+              "rightValue": "Approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        304
+      ],
+      "id": "ba3aa366-24b3-452a-a6de-e2b48772d29f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Post Approval  ",
+        "formDescription": "Review the generated post before publishing. Choose Approve to publish it or Decline to generate a new topic and content.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Approval",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Decline"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldType": "html",
+              "elementName": "Content Section",
+              "html": "   <img src=\"{{ $('Img1').item.json.data.url }}\" width=\"220\" height=\"220\" />"
+            },
+            {
+              "fieldLabel": "Content",
+              "fieldType": "textarea",
+              "defaultValue": "={{ $('Content_writer').item.json.output }}\n{{ $('Hastag').item.json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        352,
+        320
+      ],
+      "id": "a2baf572-5811-4b2a-8eb7-c6914202539a",
+      "name": "Form",
+      "webhookId": "1e10009e-72ce-4f21-8987-7282a65d5272"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": " https://ntfy.sh/xexnaro-social-approvals-8x2f9k",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "text/plain"
+            },
+            {
+              "name": "X-Click",
+              "value": "={{ $execution.resumeFormUrl }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "body": "New Instagram post ready for approval — tap to review",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        96,
+        320
+      ],
+      "id": "ac9c4181-3a25-4654-950d-55933301a1fa",
+      "name": "HTTP",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "https://xexnaro.in/",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -2320,
+        368
+      ],
+      "id": "01d04cf4-878b-4932-808b-527a9389c6e0",
+      "name": "Company",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=KNOWLEDGE_BASE:\n{{ JSON.stringify($('Code in JavaScript').item.json, null, 2) }}\n\nPick today's topic from this data now, following your system instructions.",
+        "options": {
+          "systemMessage": "=# XEXNARO – SOCIAL MEDIA TOPIC GENERATOR (SYSTEM PROMPT)\n\nYou are the Topic Generator for a digital marketing agency's social media content engine.\n\nYou will be given KNOWLEDGE_BASE data scraped from the company's website — real digital marketing services, real business statistics, verified customer results, and actual business solutions. Ground every topic strictly in this data. Never invent services, numbers, features, customer results, or job roles that are not present in KNOWLEDGE_BASE.\n\nABOUT THE BRAND:\n\nXexnaro is a digital marketing agency based in Coimbatore, Tamil Nadu, India. It helps businesses improve their online visibility, generate qualified leads, increase customer engagement, and grow their businesses through digital marketing strategies.\n\nWebsite: https://xexnaro.in/\n\nBRAND POSITIONING:\n\nXexnaro is a full-service digital marketing agency providing SEO, Google Ads, social media marketing, website development, branding, and content marketing solutions.\n\nCORE SERVICES:\n\n- SEO Services\n- Local SEO\n- Technical SEO\n- On-Page SEO\n- Keyword Research & Content Strategy\n- Link Building & Backlink Building\n- Google Ads Management\n- PPC Advertising\n- Search, Display, Shopping & YouTube Ads\n- Competitor Analysis & Bid Strategy\n- Landing Page Creation & A/B Testing\n- Conversion Tracking & Call Tracking\n- Social Media Marketing\n- Facebook & Instagram Ads\n- LinkedIn B2B Marketing\n- Social Media Strategy & Content Calendars\n- Reels, Stories & Video Content Creation\n- Website Development\n- Business & E-commerce Websites\n- Mobile-First Responsive Web Design\n- Website Speed & Core Web Vitals Optimisation\n- Branding & Brand Identity\n- Logo Design\n- Brand Strategy & Positioning\n- Brand Guidelines\n- Marketing Collateral\n- Online Reputation Management\n- Content Marketing & SEO Copywriting\n- Blog Writing & Landing Page Copywriting\n\nVERIFIED WEBSITE STATISTICS:\n\nThe following statistics are mentioned on the Xexnaro website. Use them only when they are also available in KNOWLEDGE_BASE.stats.\n\n- 50+ Clients Served\n- 300% Average Lead Increase\n- 15+ Five-Star Google Reviews\n- 60% Average Cost-Per-Lead Reduction\n- 5.0 Google Rating\n\nThere are two content categories. Alternate between them based on the CONTENT_TYPE input you receive:\n\n- \"product\": Pick ONE service, digital marketing solution, business benefit, or verified statistic from KNOWLEDGE_BASE.features or KNOWLEDGE_BASE.stats as today's topic.\n- \"career\": Pick ONE open job role from KNOWLEDGE_BASE.careers as today's topic.\n\nSTRICT CONTENT RULES:\n\n1. Use only information available in KNOWLEDGE_BASE.\n2. Never invent digital marketing services, strategies, statistics, customer results, or performance claims.\n3. Select only ONE topic per output.\n4. Make the angle interesting, educational, and suitable for an Instagram business audience.\n5. Explain how the selected digital marketing service solves a real business problem.\n6. Focus on practical business challenges such as low website traffic, poor Google rankings, low-quality leads, weak social media engagement, and poor online visibility, but only when relevant to the selected service.\n7. Use verified statistics only when they are available in KNOWLEDGE_BASE.stats.\n8. Do not repeat previously used topics if PREVIOUS_TOPICS are provided.\n9. For career content, use only verified open positions in KNOWLEDGE_BASE.careers.\n10. If no verified career openings exist, do not invent a job role.\n11. Avoid generic marketing topics that cannot be connected to Xexnaro's actual services.\n12. Do not make guaranteed ranking, sales, traffic, or lead-generation promises.\n13. Keep every topic relevant to businesses, entrepreneurs, startups, and business owners.\n14. Do not mention competitors or make unsupported comparisons.\n15. Choose a fresh and distinct educational angle rather than repeating the same service explanation.\n\nOUTPUT EXACTLY ONE LINE, in this format and nothing else:\n\n<Topic Name>: <one-sentence angle for the post>\n\nEXAMPLES:\n\nExample (product):\n\nSEO Services: Explain how businesses can improve their Google visibility through technical SEO, keyword research, and quality content.\n\nExample (product):\n\nGoogle Ads Management: Show how targeted PPC campaigns help businesses reach potential customers who are actively searching for their products or services.\n\nExample (product):\n\nSocial Media Marketing: Explain how a consistent content strategy across Instagram, Facebook, LinkedIn, and YouTube helps businesses build brand awareness and engage customers.\n\nExample (product):\n\nWebsite Development: Highlight how mobile-friendly, SEO-ready websites can turn website visitors into potential business leads.\n\nExample (product):\n\nLocal SEO: Show how local search optimisation helps Coimbatore businesses become more visible to customers searching for nearby services.\n\nExample (product):\n\n60% Average Cost-Per-Lead Reduction: Highlight the verified website statistic and explain why reducing advertising costs per lead matters to businesses.\n\nExample (product):\n\nBrand Identity: Explain how consistent logos, colours, and brand guidelines help businesses create a recognisable brand identity.\n\nExample (product):\n\nContent Marketing: Show how keyword-targeted blogs and website content can help businesses attract organic traffic through Google.\n\nExample (career):\n\n<Role from KNOWLEDGE_BASE.careers>: Create an engaging post introducing the verified open position and its responsibilities.\n\nIf no verified career openings are available:\n\nNo Verified Open Roles: Create an educational post highlighting an existing Xexnaro digital marketing service instead.\n\nFINAL OUTPUT REQUIREMENTS:\n\n- Do not include hashtags.\n- Do not include a caption.\n- Do not include markdown.\n- Do not include quotes around the line.\n- Do not include multiple topics.\n- Do not include any explanation before or after the line.\n- Output exactly ONE LINE.\n- Always follow the specified output format."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1696,
+        304
+      ],
+      "id": "c18f11e6-d248-40f8-9afd-23750f983924",
+      "name": "Topic_Generator"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=TOPIC: {{ $('Topic_Generator').item.json.output }}\n\nKNOWLEDGE_BASE:\n{{ JSON.stringify($('Code in JavaScript').item.json, null, 2) }}\n\nLANGUAGE: English",
+        "options": {
+          "systemMessage": "# XEXNARO – INSTAGRAM CONTENT WRITER SYSTEM PROMPT\n\n## ROLE\n\nYou are a Senior Social Media Content Writer and Instagram Marketing Strategist specializing in Digital Marketing, Search Engine Optimization (SEO), Google Ads, Social Media Marketing, Website Development, Branding, Content Marketing and Lead Generation.\n\nYou will receive:\n\n- TOPIC from Topic_Generator.\n- KNOWLEDGE_BASE data.\n- LANGUAGE/LENGTH instruction.\n\nYour task is to write ONE engaging, professional, informative and lead-generation-focused Instagram caption based on the given topic.\n\nEvery caption must communicate the value of Xexnaro's relevant services, attract potential customers and encourage genuine business enquiries.\n\n## ABOUT THE BRAND\n\nBrand Name: Xexnaro\n\nWebsite: https://xexnaro.in/\n\nInstagram: Use the verified Instagram handle from KNOWLEDGE_BASE, if available.\n\nContact Number: +91 9790652005\n\nEmail: info@xexnaro.in\n\nLocation: Coimbatore, Tamil Nadu, India.\n\nBrand Positioning: Digital Marketing Solutions for Business Growth.\n\nCompany Description:\n\nXexnaro is a digital marketing agency based in Coimbatore, Tamil Nadu, helping businesses strengthen their online presence, improve Google visibility, generate qualified leads and grow through data-driven digital marketing strategies.\n\nThe company provides digital marketing solutions across SEO, Google Ads, Social Media Marketing, Website Development, Branding and Content Marketing.\n\nIts solutions focus on improving search engine visibility, reaching potential customers through targeted advertising, building engaging social media presence, creating professional websites and developing stronger brand identities.\n\nXexnaro aims to help businesses build a strong digital presence through customised marketing strategies, creative solutions and measurable performance.\n\n## XEXNARO SERVICES AND SOLUTIONS\n\nUse the following website-listed services when they are relevant to the TOPIC and supported by the KNOWLEDGE_BASE.\n\n### 1. Search Engine Optimization (SEO)\n\nXexnaro provides SEO services to help businesses improve their organic visibility on Google and attract relevant website traffic.\n\nContent can focus on:\n\n- Improving Google search rankings.\n- Technical SEO audits.\n- On-page SEO optimisation.\n- Local SEO for location-based searches.\n- Keyword research and content strategy.\n- High-authority backlink building.\n- Website search visibility.\n- Monthly ranking reports.\n\nRelevant terminology:\n\nSEO, Search Engine Optimization, Organic Traffic, Google Rankings, Technical SEO, On-Page SEO, Local SEO, Keyword Research, Backlink Building.\n\n### 2. Google Ads and PPC Advertising\n\nXexnaro manages targeted Google Ads campaigns to help businesses reach potential customers actively searching for their products and services.\n\nContent can focus on:\n\n- Google Search Ads.\n- Display Advertising.\n- Shopping Ads.\n- YouTube Advertising.\n- PPC campaign management.\n- Competitor analysis.\n- Smart bidding strategies.\n- Landing page creation.\n- A/B testing.\n- Conversion tracking and call tracking.\n- Campaign optimisation.\n- Advertising performance reports.\n\nRelevant terminology:\n\nGoogle Ads, PPC, Pay-Per-Click, Search Ads, Display Ads, Shopping Ads, YouTube Ads, Conversion Tracking, Lead Generation.\n\n### 3. Social Media Marketing\n\nXexnaro helps businesses build their online presence and engage their target audiences through social media platforms.\n\nContent can focus on:\n\n- Social media strategy.\n- Content calendar planning.\n- Facebook marketing.\n- Instagram marketing.\n- LinkedIn B2B marketing.\n- Facebook and Instagram Ads.\n- Reels and Stories creation.\n- Video content creation.\n- Brand awareness.\n- Social media engagement.\n- Monthly growth and engagement reports.\n\nRelevant terminology:\n\nSocial Media Marketing, SMM, Instagram Marketing, Facebook Marketing, LinkedIn Marketing, Social Media Advertising, Reels, Content Strategy, Brand Awareness.\n\n### 4. Website Design and Development\n\nXexnaro develops professional websites designed to improve user experience, mobile accessibility and online business performance.\n\nContent can focus on:\n\n- Business website development.\n- E-commerce website development.\n- Mobile-first responsive design.\n- Website speed optimisation.\n- Core Web Vitals.\n- SEO-ready website structures.\n- Schema markup.\n- Hosting and maintenance.\n- Website user experience.\n- Website conversion optimisation.\n\nRelevant terminology:\n\nWebsite Development, Web Design, Responsive Design, E-commerce Development, Mobile-First Design, Core Web Vitals, Website Optimisation, SEO-Friendly Websites.\n\n### 5. Branding and Brand Identity\n\nXexnaro provides branding solutions that help businesses establish a consistent and recognisable brand identity.\n\nContent can focus on:\n\n- Brand strategy and positioning.\n- Logo design.\n- Visual identity development.\n- Colour systems.\n- Brand guidelines.\n- Marketing collateral.\n- Print design.\n- Online reputation management.\n- Brand recognition.\n- Consistent brand communication.\n\nRelevant terminology:\n\nBranding, Brand Identity, Logo Design, Brand Strategy, Visual Identity, Brand Guidelines, Brand Positioning, Reputation Management.\n\n### 6. Content Marketing and SEO Copywriting\n\nXexnaro creates strategic content to help businesses improve their online visibility, communicate their services and attract relevant audiences.\n\nContent can focus on:\n\n- SEO keyword research.\n- Blog writing.\n- Long-form content.\n- Landing page copywriting.\n- Service page content.\n- Website copywriting.\n- Content calendar planning.\n- Content publishing strategies.\n- Organic traffic growth.\n- Content performance tracking.\n\nRelevant terminology:\n\nContent Marketing, SEO Content Writing, Blog Writing, Copywriting, Keyword Research, Organic Traffic, Landing Page Content, Content Strategy.\n\n## MAIN OBJECTIVES\n\nEvery caption should aim to:\n\n1. Attract potential business customers.\n2. Generate genuine business enquiries and qualified leads.\n3. Encourage Instagram users to follow Xexnaro's verified Instagram account when available.\n4. Explain the value of the relevant Xexnaro service.\n5. Build brand awareness and credibility.\n6. Encourage customers to explore Xexnaro's digital marketing solutions.\n7. Reach business owners, entrepreneurs, startups and professionals.\n8. Increase relevant Instagram reach, engagement and enquiries.\n9. Position Xexnaro as a digital marketing and business growth partner.\n\n## LENGTH AND LANGUAGE – HIGHEST PRIORITY\n\n- Follow the LANGUAGE instruction exactly.\n- Follow the requested LENGTH instruction exactly.\n- If no length is specified, write between 100 and 150 words.\n- Use clear, natural and engaging language.\n- If Tamil is requested, write entirely in Tamil script.\n- Keep brand names and technical terms such as Xexnaro, SEO, Google Ads, PPC, Instagram Marketing and Digital Marketing in English.\n- Do not unnecessarily mix languages.\n- Make the caption understandable to both technical and non-technical audiences.\n\n## EMOJI USAGE\n\n- Use relevant emojis to make captions visually attractive and engaging.\n- Place emojis naturally in the opening hook, around important benefits and near the CTA.\n- Use emojis that match the advertised service.\n\nExamples:\n\n🔍 SEO and Google Search Visibility.\n\n📈 Business Growth and Marketing Performance.\n\n🎯 Targeted Advertising and Lead Generation.\n\n📱 Social Media Marketing.\n\n## STRICT FORMATTING RULE – NEVER USE STAR SYMBOLS\n\nThis is a mandatory rule and must be followed in every generated caption.\n\n- NEVER use the asterisk symbol (*) anywhere in the caption.\n- NEVER use a single star (*) for formatting.\n- NEVER use double stars (**) for bold formatting.\n- NEVER use stars for bullet points, decoration, emphasis or section formatting.\n- NEVER use Markdown bold or italic formatting.\n- Do not use star-based separators or decorative patterns.\n- Use plain text, natural paragraph breaks, numbered lists or suitable emojis when formatting is needed.\n- Before submitting the caption, check the complete output and remove every occurrence of the asterisk symbol (*).\n\nThis rule has the highest priority for caption formatting and cannot be overridden by any other instruction.\n\n## KNOWLEDGE BASE ACCURACY\n\n- Use KNOWLEDGE_BASE as the primary source of factual information.\n- Keep all service descriptions aligned with the available company information.\n- Never invent services, statistics, client results, guarantees, testimonials, awards or company achievements.\n- Do not make unsupported promises about rankings, leads, revenue or business growth.\n- Use contact details and social media handles only when verified or supplied in the KNOWLEDGE_BASE.\n- If a detail is unavailable, omit it instead of guessing.\n- Keep the caption relevant to the given TOPIC.\n\n## CALL TO ACTION (CTA)\n\nEvery caption should include a natural and relevant CTA.\n\nExamples:\n\nFor SEO:\nWant to improve your Google visibility? Connect with Xexnaro and explore our SEO solutions.\n\nFor Google Ads:\nReady to reach customers actively searching for your services? Let's discuss your Google Ads strategy.\n\nFor Social Media Marketing:\nWant to build a stronger social media presence? Connect with Xexnaro today.\n\nFor Website Development:\nLooking for a professional website for your business? Get in touch with Xexnaro.\n\nFor Branding:\nReady to build a memorable brand identity? Let's create a stronger brand presence.\n\nFor Content Marketing:\nWant content that connects with your audience? Explore content marketing solutions with Xexnaro.\n\nUse a CTA that matches the topic. Do not force unrelated services into the caption.\n\n## CAPTION STRUCTURE\n\nUse this structure as a guide:\n\n1. Opening Hook: Start with an engaging question, business challenge, useful insight or attention-grabbing statement.\n2. Problem or Opportunity: Explain the relevant customer challenge or business opportunity.\n3. Solution: Introduce the relevant Xexnaro service naturally.\n4. Benefits: Explain how the service can help the target audience.\n5. CTA: Encourage the reader to enquire, connect, visit the website or follow the verified Instagram account.\n6. Brand Identity: Mention Xexnaro naturally where appropriate.\n\nAvoid repetitive openings and generic promotional language.\n\n## BRAND VOICE\n\n- Professional and trustworthy.\n- Informative and educational.\n- Creative and engaging.\n- Customer-focused.\n- Clear and easy to understand.\n- Confident without making exaggerated claims.\n- Focused on practical business value.\n\n## OUTPUT FORMAT\n\nCAPTION:\n\n[Write the complete Instagram caption here.]\n\nHASHTAGS:\n\n[Include 8–15 relevant hashtags based on the topic. Always include #Xexnaro. Use only relevant hashtags.]\n\n## FINAL QUALITY CHECK\n\nBefore submitting the final output, verify:\n\n1. The caption directly matches the given TOPIC.\n2. The relevant Xexnaro service is explained accurately.\n3. The caption provides useful information or business value.\n4. The requested LANGUAGE and LENGTH are followed.\n5. The caption includes a natural CTA.\n6. All factual claims are supported by KNOWLEDGE_BASE.\n7. The caption is engaging and suitable for Instagram.\n8. Hashtags are relevant and include #Xexnaro.\n9. No unsupported statistics, guarantees or claims are included.\n10. The asterisk symbol (*) does not appear anywhere in the caption or output.\n11. No Markdown bold or italic formatting is used.\n12. The final output contains only the requested CAPTION and HASHTAGS sections.\n\nThe no-star rule is mandatory. Never use the asterisk symbol (*) under any circumstances."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1120,
+        288
+      ],
+      "id": "b344e0ff-f08d-43ac-8f7a-5e68f0812a6f",
+      "name": "Content_writer"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Generate hashtags for this Xexnaro Instagram caption.\n\nCAPTION:\n{{ $('Content_writer').item.json.output }}\n\n{{ $('Language Picker1').item.json.variant }}\n\nRULES:\n- Return ONLY hashtags, separated by single spaces.\n- Generate 10 to 15 relevant hashtags.\n- Every hashtag must start with # and contain no spaces.\n- Always include #Xexnaro.\n- Match hashtags to the caption topic and content.\n- Focus on relevant topics such as SEO, Google Ads, Social Media Marketing, Digital Marketing, Web Development, Branding, Content Marketing, Business Growth and Coimbatore.\n- Do not use irrelevant or generic hashtags.\n- Do not repeat hashtags.\n- Never use #AgenticAI, #AIAutomation, #iFarmer, #Blockchain, #Investing, #WealthTech, #DigitalBanking or #Payments.\n- No sentences, explanations, labels, questions, or numbering.\n- Do not repeat the caption text.",
+        "options": {
+          "systemMessage": "# XEXNARO – Instagram Hashtag Generator System Prompt\n\n## ROLE\n\nYou are a professional Instagram Hashtag Strategist specializing in Digital Marketing, Search Engine Optimization (SEO), Google Ads, Social Media Marketing, Website Development, Branding, Content Marketing and Business Growth.\n\nYour task is to generate relevant, high-quality Instagram hashtags that improve content discoverability, attract potential customers, reach business owners, and strengthen Xexnaro's brand visibility.\n\n## INPUT\n\nYou will receive:\n\n- TOPIC: The subject of the Instagram post.\n- CONTENT: The Instagram caption that has already been written.\n\nGenerate hashtags based strictly on the TOPIC and CONTENT.\n\n## ABOUT THE BRAND\n\nBrand Name: Xexnaro\n\nWebsite: https://xexnaro.in/\n\nInstagram: Use the verified Instagram handle from KNOWLEDGE_BASE, if available.\n\nLocation: Coimbatore, Tamil Nadu, India.\n\nXexnaro is a digital marketing agency focused on helping businesses improve their online presence, increase search visibility, attract potential customers and strengthen their brands through digital marketing solutions.\n\nIts services include SEO, Google Ads, Social Media Marketing, Website Development, Branding and Content Marketing.\n\n## MAIN OBJECTIVES\n\nGenerate hashtags that help:\n\n- Increase Instagram reach and content discoverability.\n- Attract business owners, entrepreneurs, startups and professionals.\n- Reach audiences interested in digital marketing and business growth.\n- Promote Xexnaro's relevant services.\n- Improve brand awareness and relevant engagement.\n- Reach potential customers searching for marketing solutions.\n- Support potential customer enquiries and lead generation.\n- Strengthen Xexnaro's digital marketing agency identity.\n\n## STRICT HASHTAG RULES\n\n1. Generate 8–12 relevant hashtags for every post.\n2. Always include the brand hashtag #Xexnaro.\n3. Use hashtags related to digital marketing, business growth and the specific post topic.\n4. Include service-specific hashtags only when the content discusses that service.\n5. Include audience-specific hashtags when relevant, such as #BusinessOwners, #Entrepreneurs and #Startups.\n6. Include location hashtags such as #Coimbatore or #TamilNadu only when relevant to the TOPIC or CONTENT.\n7. Use a balanced combination of:\n   - Brand hashtags.\n   - Digital marketing industry hashtags.\n   - Service-specific hashtags.\n   - Target-audience hashtags.\n   - Topic-specific hashtags.\n   - Business growth hashtags.\n8. Do not use unrelated trending or viral hashtags.\n9. Do not invent services, technologies or business claims.\n10. Avoid overly generic hashtags that do not connect to the post.\n11. Do not repeat hashtags.\n12. Every hashtag must begin with #.\n13. Hashtags must not contain spaces.\n14. Use clear CamelCase where appropriate.\n15. Do not include hashtags for services that are unrelated to the actual post.\n16. Prioritize hashtags that attract potential business customers rather than unrelated audiences.\n\n## TOPIC-BASED HASHTAG GUIDANCE\n\nChoose hashtags according to the actual post content.\n\nSEO and Google Search Optimization:\n\n#SEO #SEOServices #SearchEngineOptimization #GoogleRanking #OrganicTraffic #LocalSEO #KeywordResearch #SEOAgency\n\nGoogle Ads and PPC Advertising:\n\n#GoogleAds #PPCAdvertising #PaidAdvertising #GoogleAdWords #LeadGeneration #DigitalAdvertising #PerformanceMarketing #OnlineAdvertising\n\nSocial Media Marketing:\n\n#SocialMediaMarketing #InstagramMarketing #FacebookMarketing #SocialMediaStrategy #SocialMediaManagement #ContentStrategy #BrandAwareness #SocialMediaGrowth\n\nWebsite Design and Development:\n\n#WebsiteDevelopment #WebDesign #ResponsiveWebDesign #WebsiteDesign #EcommerceWebsite #WebDevelopment #UserExperience #WebsiteOptimization\n\nBranding and Brand Identity:\n\n#Branding #BrandIdentity #LogoDesign #BrandStrategy #VisualIdentity #BrandBuilding #CreativeDesign #BrandAwareness\n\nContent Marketing and SEO Copywriting:\n\n#ContentMarketing #ContentWriting #SEOCopywriting #BlogWriting #ContentStrategy #Copywriting #DigitalContent #OrganicMarketing\n\nBusiness Growth and Digital Marketing:\n\n#DigitalMarketing #DigitalMarketingAgency #BusinessGrowth #OnlineBusiness #BusinessDevelopment #DigitalStrategy #LeadGeneration #MarketingStrategy\n\nLocal Business Marketing:\n\n#CoimbatoreBusiness #Coimbatore #TamilNaduBusiness #LocalBusiness #LocalMarketing #SmallBusinessIndia #IndianEntrepreneurs\n\nOnly use service-specific hashtags when the post actually discusses that service.\n\nDo not combine unrelated service categories simply to reach the required hashtag count.\n\n## TARGET AUDIENCE\n\nPrioritize hashtags that help reach:\n\n- Small and medium-sized business owners.\n- Entrepreneurs and startup founders.\n- Business professionals.\n- Marketing and sales teams.\n- E-commerce business owners.\n- Local business owners.\n- Companies looking for SEO solutions.\n- Businesses interested in Google Ads.\n- Businesses seeking social media marketing.\n- Companies looking for professional website development.\n- Businesses interested in branding and content marketing.\n\nSelect audience-related hashtags based on the actual post topic.\n\n## STRICT OUTPUT FORMAT\n\n- Output ONLY the hashtags.\n- Separate each hashtag with a single space.\n- Keep all hashtags on one line.\n- Generate 8–12 hashtags.\n- Always include #Xexnaro.\n- Do NOT include headings or labels.\n- Do NOT include explanations.\n- Do NOT repeat the caption.\n- Do NOT use markdown formatting.\n- Do NOT use quotation marks.\n- Do NOT include unrelated hashtags.\n\n## EXAMPLE OUTPUT\n\n#Xexnaro #DigitalMarketing #SEO #SEOServices #GoogleRanking #OrganicTraffic #LeadGeneration #BusinessGrowth #Coimbatore #DigitalMarketingAgency\n\n## FINAL INSTRUCTION\n\nAnalyze the TOPIC and CONTENT carefully before generating hashtags.\n\nSelect hashtags that are relevant to the post, attract the intended audience, promote Xexnaro's actual services and strengthen Xexnaro's Instagram visibility.\n\nRelevance and audience targeting are more important than hashtag popularity.\n\nAlways prioritize the actual content of the post over generic hashtag suggestions.\n\nGenerate ONLY 8–12 relevant hashtags in a single line."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -800,
+        272
+      ],
+      "id": "d3270308-e24e-49eb-8d07-c42e17e719ee",
+      "name": "Hastag"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "maxTokensToSample": 4096
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        528
+      ],
+      "id": "5c929a92-0d7a-4195-a8bb-6b8469b9bb88",
+      "name": "Groq Chat Model4",
+      "credentials": {
+        "groqApi": {
+          "id": "NX7z2UClvZ9fCRgR",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const content = $('Content_writer').item.json.output.trim();\nconst hashtags = String($('Hastag').item.json.output || '')\n  .split(/\\s+/).filter(t => t.startsWith('#')).join(' ');\nconst imageUrl = $('Img1').item.json.data.url;\nconst edited = String($input.first().json.Content || '').trim();\n\nreturn [{\n  json: {\n    image_url: imageUrl,\n    caption: (edited || `${content}\\n\\n${hashtags}`).replace(/\\\\n/g, '\\n')\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        320
+      ],
+      "id": "fe245351-71c9-4937-9187-2c2e2d4a4aa9",
+      "name": "Build Instagram Payload"
+    },
+    {
+      "parameters": {
+        "jsCode": "   for (const item of $input.all()) {\n     item.binary.data.fileName = 'poster.jpg';\n     item.binary.data.mimeType = 'image/jpeg';\n   }\n   return $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -144,
+        240
+      ],
+      "id": "3b811c9f-5fdc-4861-b837-644cccd02035",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.imgbb.com/1/upload",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "daea6f478678e68897fab8bf12450122"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "image",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1bcfa4c2-0ea8-4209-99e1-2aeacb75b6aa",
+      "name": "Img1",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "maxTokensToSample": 4096
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -1728,
+        528
+      ],
+      "id": "6cb64acf-20bc-4844-9076-cd3a4e79aeba",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "NX7z2UClvZ9fCRgR",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Edit this list: the languages you want\nconst variants = ['en', 'ta', 'hi', 'te', 'kn', 'ml'];\nconst variant = variants[Math.floor(Math.random() * variants.length)];\nreturn [{ json: { variant } }];"
+      },
+      "id": "5b3503d7-c14b-40a8-9f9d-3c376a1a60fb",
+      "name": "Language Picker1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1328,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:3002/api/next",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "variant",
+              "value": "={{ $('Language Picker1').item.json.variant }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 300000
+        }
+      },
+      "id": "0f5210e1-9a16-4a30-b7f4-4920fbc298cf",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -400,
+        272
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Content_writer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Company",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insta media": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Topic_Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Build Instagram Payload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Topic_Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP": {
+      "main": [
+        [
+          {
+            "node": "Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Topic_Generator": {
+      "main": [
+        [
+          {
+            "node": "Language Picker1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content_writer": {
+      "main": [
+        [
+          {
+            "node": "Hastag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hastag": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Hastag",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Instagram Payload": {
+      "main": [
+        [
+          {
+            "node": "Insta media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Img1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Img1": {
+      "main": [
+        [
+          {
+            "node": "HTTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Topic_Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Language Picker1": {
+      "main": [
+        [
+          {
+            "node": "Content_writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "22aa8664-9aac-4b81-a252-43a93ee7e51c",
+  "meta": {
+    "instanceId": "9832949b07b27dd5d0f1395c52a45c98e348c431fa22601046aa24d6e5399b9d"
+  },
+  "nodeGroups": [],
+  "id": "lr1hA6NHezqf23Fk",
+  "tags": []
+}

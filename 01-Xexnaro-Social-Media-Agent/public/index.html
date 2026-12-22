@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xexnaro Poster Generator</title>
+<link rel="icon" type="image/png" href="/assets/logo.png">
+<style>
+:root{--ink:#0b1b4d;--acc:#22d3ee;--bg:#eef3ff}*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#070b24;color:#fff;padding:18px 28px;display:flex;align-items:center;gap:16px}header img{height:64px;width:64px;object-fit:contain;background:#fff;border-radius:16px;padding:4px}header h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:#a9b6f5;font-size:14px}
+main{display:grid;grid-template-columns:360px 1fr;gap:24px;padding:24px 28px;max-width:1300px;margin:auto}
+.panel{background:#fff;border-radius:18px;padding:20px;box-shadow:0 6px 24px #0b1b4d14}
+label{display:block;font-weight:700;font-size:13px;margin:14px 0 6px}select,input[type=text],textarea{width:100%;padding:10px 12px;border:1.5px solid #d5dcf2;border-radius:10px;font:inherit;background:#fff}textarea{min-height:64px}
+button{border:0;border-radius:30px;padding:12px 22px;font-weight:800;font-size:15px;cursor:pointer;background:var(--acc);color:#04222a;margin:8px 8px 0 0}button.dark{background:#070b24;color:#fff}button.ghost{background:#e3e9ff;color:var(--ink)}
+#view{text-align:center}#view img{max-width:min(100%,520px);border-radius:16px;box-shadow:0 14px 40px #0b1b4d33;background:#dfe5fa;min-height:300px}
+#msg{min-height:22px;font-size:14px;color:#3b4a7a;margin:10px 0}small{color:#6b77a8}details{margin-top:16px}summary{cursor:pointer;font-weight:800}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><img src="/assets/logo.png" alt="Xexnaro logo"><div><h1>Xexnaro Poster Generator</h1><p>One service per poster - details read from xexnaro.in - style and background picture made live on Google Colab</p></div></header>
+<main>
+<section class="panel">
+ <label>Poster (service)</label><select id="topic"></select>
+ <label>Style (background look, made on Colab)</label><select id="style"><option value="">Random every time</option></select>
+ <label>Color palette (30 options)</label><select id="palette"><option value="">Random palette</option></select>
+ <label>Design layout</label><select id="layout"></select>
+ <label>Fonts (30 combinations, 3 fonts per poster)</label><select id="font"><option value="">Random combination</option></select>
+ <label>Background picture</label><select id="bg"><option value="auto">Auto - Colab if AI_URL is set, else my pictures / built-in</option><option value="colab">Colab only (needs AI_URL)</option><option value="scene">Built-in style background only</option></select>
+ <label>Or read one page of the website</label><input type="text" id="url" placeholder="https://xexnaro.in/seo-services-coimbatore.html"><small>Leave empty to use the poster above.</small>
+ <label>Fixed quality</label><select id="scale" disabled><option value="1">1080 x 1350 px (4:5)</option></select>
+ <button id="gen">Generate poster</button><button class="ghost" id="shuffle">Shuffle design</button><button class="dark" id="all">All posters + captions (ZIP)</button>
+ <details><summary>Make a custom poster</summary>
+  <label>Small label (top-right)</label><input type="text" id="c_cat" value="Our Services">
+  <label>Headline (one line per row, *word* = highlighted)</label><textarea id="c_head">Grow your business\n*online.*</textarea>
+  <label>Service name chip</label><input type="text" id="c_tag" value="Digital Marketing Agency in Coimbatore">
+  <label>Sub text</label><textarea id="c_sub">One or two short sentences about the service.</textarea>
+  <label>Points (one per line, max 6)</label><textarea id="c_bul">Point one\nPoint two\nPoint three</textarea>
+  <label>Button text</label><input type="text" id="c_cta" value="Get Free SEO Audit"><button id="custom">Generate custom poster</button></details>
+ <p><small id="status"></small></p>
+</section>
+<section class="panel" id="view"><div id="msg">Pick a service and press Generate.</div><img id="img" alt="preview"><div><a id="dl" download><button class="ghost">Download poster</button></a></div><small id="info"></small></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let O;
+const fill=(el,items,v=x=>x.id,l=x=>x.name||x.id)=>el.insertAdjacentHTML('beforeend',items.map(x=>`<option value="${v(x)}">${l(x)}</option>`).join(''));
+(async()=>{O=await (await fetch('/api/topics')).json();
+ fill($('topic'),O.topics,x=>x.id,x=>`${x.category} - ${x.tag}`);fill($('style'),O.styles);fill($('layout'),O.layouts,x=>x.id,x=>x.name);fill($('font'),O.fonts);
+ fill($('palette'),O.palettes,x=>x.id,x=>x.name);
+ $('status').textContent=(O.live?'Service details were read from '+O.site:'Website not reachable - using the saved details')+' | Colab: '+(O.colab?'AI_URL set':'not set (built-in backgrounds)');
+})();
+const q=()=>{const p=new URLSearchParams({scale:$('scale').value,bg:$('bg').value});['style','palette','layout','font'].forEach(k=>$(k).value&&p.set(k,$(k).value));$('url').value.trim()?p.set('url',$('url').value.trim()):p.set('topic',$('topic').value);return p};
+function show(b,name){$('img').src=URL.createObjectURL(b);$('dl').href=URL.createObjectURL(b);$('dl').download=name;$('msg').textContent=''}
+$('gen').onclick=async()=>{$('msg').textContent=($('bg').value!=='scene'&&O.colab?'Generating... the Colab picture can take 20-30 seconds':'Generating... (a few seconds)');const r=await fetch('/api/image?'+q());if(!r.ok){$('msg').textContent='Error: '+await r.text();return}show(await r.blob(),`xexnaro-${$('topic').value}.png`)};
+let previousShuffleStyle='';
+$('shuffle').onclick=async()=>{
+ const styles=O.styles.filter(x=>x.id!==previousShuffleStyle),style=styles[Math.floor(Math.random()*styles.length)];
+ const pick=items=>items[Math.floor(Math.random()*items.length)];
+ const otherServices=O.topics.filter(x=>x.id!==$('topic').value),service=pick(otherServices.length?otherServices:O.topics);
+ if(service){$('topic').value=service.id;$('url').value=''}
+ const design={style:style.id,palette:pick(O.palettes).id,font:pick(O.fonts).id,layout:pick(O.layouts.filter(x=>x.id!=='random')).id};
+ previousShuffleStyle=style.id;
+ for(const [key,value] of Object.entries(design))$(key).value=value;
+ const params=q();Object.entries(design).forEach(([key,value])=>params.set(key,value));
+ $('msg').textContent=($('bg').value!=='scene'&&O.colab?'Shuffling design... the Colab picture can take 20-30 seconds':'Shuffling design...');
+ try{const r=await fetch('/api/image?'+params);if(!r.ok){$('msg').textContent='Error: '+await r.text();return}show(await r.blob(),`xexnaro-${$('topic').value}-shuffled.png`)}
+ catch(e){$('msg').textContent='Error: '+e.message}
+};
+$('all').onclick=()=>{$('msg').textContent='Building the ZIP - every poster is generated now, please wait...';location.href='/api/zip?'+new URLSearchParams({scale:$('scale').value,bg:$('bg').value})};
+$('custom').onclick=async()=>{$('msg').textContent='Generating custom poster...';const r=await fetch('/api/image',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({category:$('c_cat').value,headline:$('c_head').value,tag:$('c_tag').value,sub:$('c_sub').value,bullets:$('c_bul').value,cta:$('c_cta').value,style:$('style').value||undefined,palette:$('palette').value||undefined,layout:$('layout').value||undefined,font:$('font').value||undefined,bg:$('bg').value,scale:$('scale').value})});if(!r.ok){$('msg').textContent='Error: '+await r.text();return}show(await r.blob(),'xexnaro-custom.png')};
+</script></body></html>

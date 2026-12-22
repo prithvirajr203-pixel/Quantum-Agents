@@ -1,0 +1,21 @@
+node_modules
+cache
+output
+.env
+
+data/state.json
+
+
+# Environment and secrets
+.env.*
+!.env.example
+
+# Generated files
+*.log
+.DS_Store
+Thumbs.db
+
+# Python / Colab
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
