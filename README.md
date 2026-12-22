@@ -21,6 +21,21 @@ An AI-powered social media automation system that generates topics, writes capti
 
 [View Project Documentation](./01-Xexnaro-Social-Media-Agent/)
 
+### 02. Xexnaro Voice Agent – Ramya
+
+An AI-powered voice assistant built for Xexnaro using FastAPI, React, Groq, and Sarvam AI. Supports voice input, speech recognition, streaming AI responses, and text-to-speech.
+
+**Technology Stack:** Python, FastAPI, React, Groq, Sarvam AI.
+
+**Key Features**
+- Voice input and speech recognition.
+- AI-powered conversational responses.
+- Streaming responses.
+- Text-to-speech using Sarvam AI.
+- Real-time audio playback.
+
+[View Project Documentation](./02-Xexnaro-Voice-Agent/)
+
 ## Technology Areas
 
 - Agentic AI
@@ -29,27 +44,35 @@ An AI-powered social media automation system that generates topics, writes capti
 - AI Automation
 - Workflow Automation
 - API Integration
+- Voice AI
 
 ## Repository Structure
 
 ```text
 Quantum-Agents/
 ├── README.md
-└── 01-Xexnaro-Social-Media-Agent/
+├── 01-Xexnaro-Social-Media-Agent/
+│   ├── README.md
+│   ├── package.json
+│   ├── src/
+│   ├── public/
+│   ├── assets/
+│   ├── data/
+│   ├── colab/
+│   ├── workflows/
+│   └── sample-posters/
+└── 02-Xexnaro-Voice-Agent/
     ├── README.md
-    ├── package.json
-    ├── src/
-    ├── public/
-    ├── assets/
-    ├── data/
-    ├── colab/
-    ├── workflows/
-    └── sample-posters/
+    ├── app/
+    │   └── main.py
+    ├── frontend/
+    │   ├── src/
+    │   └── package.json
+    └── requirements.txt
 ```
 
 ## Developer
 
 **Prithiviraj R**
-
 
 *Building intelligent agents for real-world automation.*
