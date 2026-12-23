@@ -1,0 +1,86 @@
+{
+  "name": "YGE - Error Handler (marks run failed)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        128
+      ],
+      "id": "e5d21638-ce79-419f-84c0-28b36e47875a",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/growth_runs?n8n_execution_id=eq.{{ $json.execution.id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'failed', error_message: String(($json.execution.error && $json.execution.error.message) || 'n8n execution failed').slice(0, 500), completed_at: new Date().toISOString() }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        192,
+        128
+      ],
+      "id": "d8e4d74f-ec8d-4b92-8423-2042dfce448a",
+      "name": "Mark Run Failed",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cBjbDYNRiLNSrabi",
+          "name": "YGE Internal Key"
+        },
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Mark Run Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "41360091-3cda-48a0-81b0-193b461b0551",
+  "meta": {
+    "instanceId": "8d9c83193a406608da608478c07a54e791c454b96ff6f02524766654b514618e"
+  },
+  "nodeGroups": [],
+  "id": "lNXgPU1VtkGcvTIQ",
+  "tags": []
+}

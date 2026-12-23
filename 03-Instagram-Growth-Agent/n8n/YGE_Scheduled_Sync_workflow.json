@@ -1,0 +1,710 @@
+{
+  "name": "YGE - Scheduled Analytics Sync (profile, posts, snapshots, comments)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-000000000001",
+      "name": "Every 6 hours"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://graph.instagram.com/v27.0/me",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,username,followers_count,follows_count,media_count,biography,profile_picture_url"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        220,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-000000000002",
+      "name": "Get Profile",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "1M1PpDjJPSFWh4BJ",
+          "name": "Client Instagram Access Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/instagram_profile?on_conflict=account_id",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=minimal"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ account_id: $json.id, username: $json.username, followers_count: $json.followers_count || 0, follows_count: $json.follows_count || 0, media_count: $json.media_count || 0, biography: $json.biography || '', profile_picture_url: $json.profile_picture_url || '', updated_at: new Date().toISOString() }) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        440,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-000000000003",
+      "name": "Upsert Profile",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase Service Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.instagram.com/v27.0/{{ $('Get Profile').first().json.id }}/media",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count"
+            },
+            {
+              "name": "limit",
+              "value": "25"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        660,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-000000000004",
+      "name": "Get Media",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "1M1PpDjJPSFWh4BJ",
+          "name": "Client Instagram Access Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        880,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-000000000005",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.instagram.com/v27.0/{{ $json.id }}/insights",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "metric",
+              "value": "shares,saved,views"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1100,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-000000000006",
+      "name": "Get Insights",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "1M1PpDjJPSFWh4BJ",
+          "name": "Client Instagram Access Token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst prof = $('Get Profile').first().json;\nconst media = $('Split Out').all().map(i => i.json);\nconst ins = $('Get Insights').all().map(i => i.json);\nconst rch = $input.all().map(i => i.json);\nconst metric = (d, name) => {\n  const m = d && Array.isArray(d.data) ? d.data.find(x => x.name === name) : null;\n  if (!m) return null;\n  return (m.values && m.values[0] && m.values[0].value) ?? (m.total_value && m.total_value.value) ?? null;\n};\nconst acct = (node) => {\n  try {\n    const j = $(node).first().json;\n    const m = j && Array.isArray(j.data) ? j.data[0] : null;\n    return m && m.total_value && m.total_value.value !== undefined ? m.total_value.value : null;\n  } catch (e) { return null; }\n};\nconst now = new Date().toISOString();\nconst media_rows = media.map((m, i) => ({\n  account_id: prof.id, media_id: m.id, caption: m.caption || '', media_type: m.media_type,\n  permalink: m.permalink, media_timestamp: m.timestamp, like_count: m.like_count || 0,\n  comments_count: m.comments_count || 0, share_count: metric(ins[i], 'shares') ?? 0,\n  save_count: metric(ins[i], 'saved') ?? 0, views_count: metric(ins[i], 'views') ?? 0,\n  reach_count: metric(rch[i], 'reach'),\n  media_url: m.media_url || null, fetched_at: now\n}));\nconst sum = k => media_rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);\nconst snapshot = {\n  account_id: prof.id,\n  snapshot_date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),\n  followers_count: prof.followers_count || 0, follows_count: prof.follows_count || 0,\n  media_count: prof.media_count || 0, total_views: sum('views_count'), total_likes: sum('like_count'),\n  total_comments: sum('comments_count'), total_shares: sum('share_count'), total_saves: sum('save_count'),\n  reach_day: acct('Get Reach'), profile_views_day: acct('Get Profile Views'), interactions_day: acct('Get Interactions'),\n  updated_at: now\n};\n// never overwrite a good value with null when an optional metric call failed\nObject.keys(snapshot).forEach(k => { if (snapshot[k] === null) delete snapshot[k]; });\nreturn [{ json: { media_rows, snapshot } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-000000000007",
+      "name": "Build Rows"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/instagram_media?on_conflict=media_id",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=minimal"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.media_rows) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1540,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-000000000008",
+      "name": "Upsert Media",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase Service Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/account_daily_snapshots?on_conflict=account_id,snapshot_date",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=minimal"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Build Rows').first().json.snapshot) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1760,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-000000000009",
+      "name": "Upsert Daily Snapshot",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase Service Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nreturn $('Split Out').all().filter(i => (i.json.comments_count || 0) > 0).map(i => ({ json: { id: i.json.id } }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-00000000000a",
+      "name": "Media IDs"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.instagram.com/v27.0/{{ $json.id }}/comments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,text,username,timestamp,like_count"
+            },
+            {
+              "name": "limit",
+              "value": "50"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2200,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-00000000000b",
+      "name": "Get Comments",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "1M1PpDjJPSFWh4BJ",
+          "name": "Client Instagram Access Token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst prof = $('Get Profile').first().json;\nconst ids = $('Media IDs').all().map(i => i.json.id);\nconst rows = [];\n$input.all().forEach((it, i) => {\n  const list = (it.json && it.json.data) || [];\n  list.forEach(c => rows.push({\n    account_id: prof.id, media_id: ids[i], comment_id: c.id, username: c.username || null,\n    text: c.text || '', like_count: c.like_count || 0, comment_timestamp: c.timestamp || null\n  }));\n});\nreturn [{ json: { rows } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-00000000000c",
+      "name": "Build Comment Rows"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/instagram_comments?on_conflict=comment_id",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=ignore-duplicates,return=minimal"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.rows) }}"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2640,
+        300
+      ],
+      "id": "b0000000-0000-4000-8000-00000000000d",
+      "name": "Upsert Comments",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase Service Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.instagram.com/v27.0/{{ $('Get Profile').first().json.id }}/insights",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "metric",
+              "value": "reach"
+            },
+            {
+              "name": "period",
+              "value": "day"
+            },
+            {
+              "name": "metric_type",
+              "value": "total_value"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        660,
+        520
+      ],
+      "id": "b1000000-0000-4000-8000-000000000001",
+      "name": "Get Reach",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "1M1PpDjJPSFWh4BJ",
+          "name": "Client Instagram Access Token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.instagram.com/v27.0/{{ $('Get Profile').first().json.id }}/insights",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "metric",
+              "value": "profile_views"
+            },
+            {
+              "name": "period",
+              "value": "day"
+            },
+            {
+              "name": "metric_type",
+              "value": "total_value"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        880,
+        520
+      ],
+      "id": "b1000000-0000-4000-8000-000000000002",
+      "name": "Get Profile Views",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "1M1PpDjJPSFWh4BJ",
+          "name": "Client Instagram Access Token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.instagram.com/v27.0/{{ $('Get Profile').first().json.id }}/insights",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "metric",
+              "value": "total_interactions"
+            },
+            {
+              "name": "period",
+              "value": "day"
+            },
+            {
+              "name": "metric_type",
+              "value": "total_value"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1100,
+        520
+      ],
+      "id": "b1000000-0000-4000-8000-000000000003",
+      "name": "Get Interactions",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "1M1PpDjJPSFWh4BJ",
+          "name": "Client Instagram Access Token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.instagram.com/v27.0/{{ $('Split Out').item.json.id }}/insights",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {},
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "metric",
+              "value": "reach"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1210,
+        300
+      ],
+      "id": "b1000000-0000-4000-8000-000000000004",
+      "name": "Get Post Reach",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "1M1PpDjJPSFWh4BJ",
+          "name": "Client Instagram Access Token"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Every 6 hours": {
+      "main": [
+        [
+          {
+            "node": "Get Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Profile": {
+      "main": [
+        [
+          {
+            "node": "Upsert Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Profile": {
+      "main": [
+        [
+          {
+            "node": "Get Reach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Media": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Get Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Insights": {
+      "main": [
+        [
+          {
+            "node": "Get Post Reach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Rows": {
+      "main": [
+        [
+          {
+            "node": "Upsert Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Media": {
+      "main": [
+        [
+          {
+            "node": "Upsert Daily Snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Daily Snapshot": {
+      "main": [
+        [
+          {
+            "node": "Media IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Media IDs": {
+      "main": [
+        [
+          {
+            "node": "Get Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Comments": {
+      "main": [
+        [
+          {
+            "node": "Build Comment Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Comment Rows": {
+      "main": [
+        [
+          {
+            "node": "Upsert Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Reach": {
+      "main": [
+        [
+          {
+            "node": "Get Profile Views",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Profile Views": {
+      "main": [
+        [
+          {
+            "node": "Get Interactions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Interactions": {
+      "main": [
+        [
+          {
+            "node": "Get Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Post Reach": {
+      "main": [
+        [
+          {
+            "node": "Build Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

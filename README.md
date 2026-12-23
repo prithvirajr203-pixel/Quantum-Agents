@@ -36,6 +36,25 @@ An AI-powered voice assistant built for Xexnaro using FastAPI, React, Groq, and 
 
 [View Project Documentation](./02-Xexnaro-Voice-Agent/)
 
+### 03. Instagram Growth Agent
+
+An AI-powered Instagram growth and analytics platform featuring multiple intelligent agents, automated workflows, account management, and a real-time analytics dashboard.
+
+**Technology Stack:** Python, FastAPI, React, Vite, Google Gemini, n8n, Supabase, PostgreSQL.
+
+**Key Features**
+- Instagram account management.
+- AI-powered audience and competitor analysis.
+- Follower growth tracking and analytics.
+- Hashtag research and optimization.
+- Instagram post and reel analysis.
+- Engagement and comment analysis.
+- Automated synchronization using n8n.
+- Multi-user authentication.
+- Growth reports with human approval.
+
+[View Project Documentation](./03-Instagram-Growth-Agent/)
+
 ## Technology Areas
 
 - Agentic AI
@@ -45,6 +64,7 @@ An AI-powered voice assistant built for Xexnaro using FastAPI, React, Groq, and 
 - Workflow Automation
 - API Integration
 - Voice AI
+- Social Media Intelligence
 
 ## Repository Structure
 
@@ -61,14 +81,18 @@ Quantum-Agents/
 │   ├── colab/
 │   ├── workflows/
 │   └── sample-posters/
-└── 02-Xexnaro-Voice-Agent/
+├── 02-Xexnaro-Voice-Agent/
+│   ├── README.md
+│   ├── app/
+│   ├── frontend/
+│   └── requirements.txt
+└── 03-Instagram-Growth-Agent/
     ├── README.md
-    ├── app/
-    │   └── main.py
+    ├── backend/
     ├── frontend/
-    │   ├── src/
-    │   └── package.json
-    └── requirements.txt
+    ├── docs/
+    ├── n8n/
+    └── supabase/
 ```
 
 ## Developer

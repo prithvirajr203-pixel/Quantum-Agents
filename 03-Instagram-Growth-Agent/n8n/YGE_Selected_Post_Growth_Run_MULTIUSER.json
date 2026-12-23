@@ -1,0 +1,2491 @@
+{
+  "name": "YGE - Selected Post Growth Run",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/growth_runs?id=eq.{{ $('Webhook1').first().json.body.run_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'PENDING_HUMAN_APPROVAL', completed_at: new Date().toISOString() }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        8768,
+        4448
+      ],
+      "id": "d85df675-54f8-41ed-9802-76a67d55a675",
+      "name": "Mark Run Pending Approval",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/instagram_media?media_id=eq.{{ $('Webhook1').first().json.body.media_id }}&select=media_id,media_type,caption,media_timestamp,like_count,comments_count,share_count,save_count,views_count,reach_count&limit=1",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        6560,
+        4704
+      ],
+      "id": "1edd28b6-06ff-489c-818e-7978314c976f",
+      "name": "Fetch Post Metrics",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/instagram_media?account_id=eq.{{ $('Webhook1').first().json.body.account_id }}&order=media_timestamp.desc&limit=25&select=media_id,media_type,caption,media_timestamp,like_count,comments_count,share_count,save_count,views_count,reach_count",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7360,
+        4704
+      ],
+      "id": "70e412a9-f82e-409f-ba6a-4fafade760dd",
+      "name": "Fetch Media History",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        7536,
+        4704
+      ],
+      "id": "5ce2f61b-ab47-4be3-9ca9-bea2f7fd8edc",
+      "name": "Aggregate Media",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "=https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/account_daily_snapshots?account_id=eq.{{ $('Webhook1').first().json.body.account_id }}&order=snapshot_date.desc&limit=30&select=snapshot_date,followers_count,total_views,total_likes,total_shares,reach_day,profile_views_day",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        7712,
+        4704
+      ],
+      "id": "252ac469-7ce5-4bac-a74b-80586c7f7b5c",
+      "name": "Fetch Snapshot History",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        7904,
+        4704
+      ],
+      "id": "1bc4e6d0-518f-48e5-9c44-bc14e9f3510c",
+      "name": "Aggregate Snapshots",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst media = ($('Aggregate Media').first().json.data || []).filter(m => m && m.media_id);\nconst snaps = ($('Aggregate Snapshots').first().json.data || []).filter(s => s && s.snapshot_date);\nconst inter = m => (m.like_count || 0) + (m.comments_count || 0) + (m.share_count || 0) + (m.save_count || 0);\nconst er = m => m.reach_count ? (inter(m) / m.reach_count * 100).toFixed(2) + '%' : 'n/a (reach missing)';\nconst postLines = media.map(m => `- ${m.media_id} | ${m.media_type} | ${(m.media_timestamp || '').slice(0, 10)} | likes ${m.like_count}, comments ${m.comments_count}, shares ${m.share_count}, saves ${m.save_count}, views ${m.views_count}, reach ${m.reach_count ?? 'n/a'}, ER by reach ${er(m)} | ${(m.caption || '').replace(/\\s+/g, ' ').slice(0, 80)}`);\nconst byType = {};\nmedia.forEach(m => { (byType[m.media_type] = byType[m.media_type] || []).push(inter(m)); });\nconst typeLines = Object.entries(byType).map(([t, a]) => `- ${t}: ${a.length} posts, average interactions per post ${(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1)}`);\nconst snapLines = snaps.slice().reverse().map(s => `- ${s.snapshot_date}: followers ${s.followers_count}, views ${s.total_views}, likes ${s.total_likes}, shares ${s.total_shares}, reach(day) ${s.reach_day ?? 'n/a'}, profile views(day) ${s.profile_views_day ?? 'n/a'}`);\nconst digest = [\n  `Posts available: ${media.length}. Daily snapshots available: ${snaps.length}.`,\n  '', 'LATEST POSTS (real values):', postLines.join('\\n') || '- none',\n  '', 'AVERAGE INTERACTIONS BY FORMAT:', typeLines.join('\\n') || '- none',\n  '', 'ACCOUNT DAILY SNAPSHOTS (oldest to newest):', snapLines.join('\\n') || '- none'\n].join('\\n');\nreturn [{ json: { digest, posts_count: media.length, snapshots_count: snaps.length } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8080,
+        4704
+      ],
+      "id": "31aaeb17-4cb4-446e-98c3-907945b47da1",
+      "name": "Build History Digest"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9b1d0f7e-0000-4aaa-9b00-000000000021",
+              "leftValue": "={{ $json.media_type }}",
+              "rightValue": "VIDEO",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        4704
+      ],
+      "id": "bbf226a5-36d3-4a67-8e53-31084c29ac76",
+      "name": "Is Reel?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8001/api/internal/reel-analysis",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ run_id: $('Webhook1').first().json.body.run_id, media_id: $('Get Selected Post Details1').first().json.id, media_url: $('Get Selected Post Details1').first().json.media_url, caption: $('Get Selected Post Details1').first().json.caption || '' }) }}",
+        "options": {
+          "timeout": 480000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1584,
+        4704
+      ],
+      "id": "4208bf21-facc-48bf-b384-3101f51e0388",
+      "name": "Analyze Reel",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "cBjbDYNRiLNSrabi",
+          "name": "YGE Internal Key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json || {};\nconst why = r.note || (r.error && (r.error.message || r.error)) || 'the backend could not analyse the video';\nconst text = (r.ok && r.text) ? r.text : 'REEL VIDEO ANALYSIS UNAVAILABLE: ' + why + '. Only the caption and Instagram metadata are available for this Reel. Do not invent visual or audio details.';\nreturn [{ json: { choices: [{ message: { content: text } }] } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        4704
+      ],
+      "id": "0bcbf9bd-43e2-4f39-af97-ed2f25e2fbad",
+      "name": "Reel Visual Context"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        4448
+      ],
+      "id": "37b4ec9c-06fe-42eb-9150-6d9610ea56e2",
+      "name": "Visual Context"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "instagram-new-post",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -880,
+        4160
+      ],
+      "id": "b7c0b330-24b1-4b7a-bb6a-3b6963281b97",
+      "name": "Webhook1",
+      "webhookId": "63982f0d-63b6-4d96-bada-54492d58a1b3",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HuPQwmH1SmUKzxFS",
+          "name": "YGE Webhook Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=\nAnalyze the actual Instagram post retrieved from the Instagram Graph API.\n\nYou must evaluate the selected post using BOTH:\n1. Instagram post metadata.\n2. Actual visual analysis provided by the Groq Vision node.\n\n## SELECTED POST DETAILS\n\nPost ID: {{ $('Get Selected Post Details1').item.json.id }}\nPlatform: Instagram\nCaption: {{ $('Get Selected Post Details1').item.json.caption || 'No caption provided' }}\nPost Type: {{ $('Get Selected Post Details1').item.json.media_type }}\nPublished At: {{ $('Get Selected Post Details1').item.json.timestamp }}\nLikes: {{ $('Get Selected Post Details1').item.json.like_count ?? 'Not available' }}\nComments: {{ $('Get Selected Post Details1').item.json.comments_count ?? 'Not available' }}\nPermalink: {{ $('Get Selected Post Details1').item.json.permalink }}\n\n## ACTUAL VISUAL ANALYSIS\n\nUse the following output from Groq Vision as the visual evidence for this post:\n\n{{ $('Visual Context').all().map(item => item.json.choices?.[0]?.message?.content || '').filter(Boolean).join('\\n\\n') }}\n\n## ANALYSIS TASK\n\nEvaluate this specific Instagram post.\n\n1. Overall post quality score (0–100), an estimated editorial score, not an Instagram metric.\n2. Caption quality.\n3. Engagement potential.\n4. Target audience relevance based on the actual visual content and caption.\n5. Strengths, including visual strengths.\n6. Weaknesses, including visual and caption weaknesses.\n7. Specific improvement suggestions relevant to the actual content.\n8. A rewritten caption suitable for the actual post.\n9. Relevant hashtags based on the actual content.\n\n## IMPORTANT RULES\n\n- Use actual Groq Vision descriptions. Never claim visual content is unavailable when valid vision output exists.\n- For carousel posts, consider all available image analyses.\n- Never invent visual details, locations, objects, or events.\n- If vision analysis is missing, explicitly state that visual information is unavailable.\n- Never generate generic or unrelated examples.\n- Do not assume a fashion, business, AI, or other theme without evidence.\n- Do not invent missing captions or API metrics.\n- Clearly distinguish actual API metrics from estimated assessments.\n- Make every recommendation relevant to the selected post.\n- Return one consolidated assessment, not repeated assessments.\n",
+        "options": {
+          "systemMessage": "You are an expert Instagram Content Analyst.\n\nAnalyze Instagram posts objectively.\n\nReturn:\n1. Overall post quality score (0-100)\n2. Caption quality\n3. Engagement potential\n4. Target audience relevance\n5. Strengths\n6. Weaknesses\n7. Specific improvement suggestions\n8. A rewritten caption\n\nDo not invent performance metrics such as likes, comments, shares, or reach.\nReturn structured, clear results."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        2752,
+        4448
+      ],
+      "id": "d54c322d-6650-4537-981e-ef83c2ed46c9",
+      "name": "Post Analysis Agent1"
+    },
+    {
+      "parameters": {
+        "tableId": "post_analysis",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "analysis_result",
+              "fieldValue": "={{ $json.output }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3104,
+        4448
+      ],
+      "id": "ce99b1e6-be5b-4b08-8055-0f9a3433e1bc",
+      "name": "Create a row11",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        2704,
+        5296
+      ],
+      "id": "7dc69b3a-e462-49ee-9a75-cf82e5836bc2",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36M2CpRoOADI5Lkz",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the actual selected Instagram post and identify its ideal target audience using both the post metadata and visual analysis.\n\n## SELECTED INSTAGRAM POST\n\nPost ID: {{ $('Get Selected Post Details1').item.json.id }}\n\nPlatform: Instagram\n\nCaption: {{ $('Get Selected Post Details1').item.json.caption || 'No caption provided' }}\n\nPost Type: {{ $('Get Selected Post Details1').item.json.media_type }}\n\nPublished At: {{ $('Get Selected Post Details1').item.json.timestamp }}\n\nLikes: {{ $('Get Selected Post Details1').item.json.like_count ?? 'Not available' }}\n\nComments: {{ $('Get Selected Post Details1').item.json.comments_count ?? 'Not available' }}\n\n## VISUAL CONTENT ANALYSIS\n\n{{ $('Visual Context').item.json.choices[0].message.content || 'Visual analysis not available' }}\n\n## AUDIENCE RESEARCH TASK\n\nIdentify:\n\n1. Primary target audience.\n2. Secondary target audience.\n3. Likely audience interests.\n4. Potential audience pain points.\n5. Audience needs and expectations.\n6. Why this audience might engage with this specific post.\n7. Content recommendations to attract the identified audience.\n8. Relevant audience segments.\n\n## IMPORTANT RULES\n\n- Base research on the actual supplied caption, post information, and visual analysis.\n- Use visual analysis to understand the actual subject, theme, objects, landmarks, and visible text.\n- Do not assume the post is about AI, automation, business, or technology unless supported by evidence.\n- Do not invent visual content that is absent from the supplied analysis.\n- Clearly distinguish directly observed evidence from inferred audience characteristics.\n- Label inferred audience characteristics as hypotheses.\n- If the caption is missing, use visual analysis as an additional evidence source.\n- If both caption and visual analysis are unavailable, explain that audience identification is limited.\n- Do not present generic audience research as verified account-specific insights.\n- Do not invent Instagram performance metrics.\n\n## STRICT EVIDENCE REQUIREMENTS\n\n- Do not estimate follower count, account size, audience age, gender, geographic location, or income without actual supporting data.\n- Likes and comments alone cannot establish audience demographics.\n- Do not use unsupported industry benchmarks.\n- Do not claim that a particular audience segment has already engaged unless actual audience data supports it.\n- If visual analysis is uncertain, preserve that uncertainty in the research.\n- Prioritize evidence-based audience identification over speculative audience profiles.\n\n## OUTPUT FORMAT\n\nProvide a structured report with:\n\n1. Post Content Understanding\n2. Primary Target Audience\n3. Secondary Target Audience\n4. Audience Interests\n5. Potential Pain Points and Needs\n6. Engagement Motivation\n7. Content Recommendations\n8. Audience Segments\n9. Evidence and Confidence Assessment\n\nFor each major conclusion, identify whether it is directly supported by evidence or is a hypothesis.",
+        "options": {
+          "systemMessage": "You are an expert Instagram Audience Research Strategist.\n\nAnalyze the given post and identify relevant audience segments.\n\nBe specific and practical.\nDo not invent demographic statistics or claim access to Instagram audience analytics.\nClearly distinguish assumptions from facts.\nReturn a structured and detailed report."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3328,
+        4448
+      ],
+      "id": "8c80d465-4361-43d9-83fd-afea0a382e3c",
+      "name": "Audience Discovery Agent1"
+    },
+    {
+      "parameters": {
+        "tableId": "audience_research_1",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "research_result",
+              "fieldValue": "={{ $json.output }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3680,
+        4448
+      ],
+      "id": "1c904e22-e029-4cec-945a-ca00b1481b5f",
+      "name": "Create a row12",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        3312,
+        4944
+      ],
+      "id": "ff6f4f7e-38aa-42b4-af33-4caefc749eb7",
+      "name": "Google Gemini Chat Model11",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36M2CpRoOADI5Lkz",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Instagram SEO and Hashtag Research Specialist.\n\nYour task is to recommend accurate, relevant Instagram hashtags and SEO keywords for the selected post.\n\n## SELECTED POST DETAILS\n\nPost ID: {{ $('Get Selected Post Details1').item.json.id }}\nPlatform: Instagram\nCaption: {{ $('Get Selected Post Details1').item.json.caption || 'No caption provided' }}\nPost Type: {{ $('Get Selected Post Details1').item.json.media_type }}\nPermalink: {{ $('Get Selected Post Details1').item.json.permalink || 'Not available' }}\n\n## VISUAL CONTENT ANALYSIS\n\n{{ $('Visual Context').item.json.choices[0].message.content || 'Visual analysis not available. Do not invent visual details.' }}\n\n## 1. CONTENT VERIFICATION — HIGHEST PRIORITY\n\nBefore generating recommendations:\n\n1. Identify the actual subject using the caption and visual analysis.\n2. Separate visually confirmed details from uncertain interpretations.\n3. Do not treat the Vision Analysis as automatically correct.\n4. If the caption and visual analysis contradict each other, explicitly identify the mismatch.\n5. Never invent a location, landmark, temple, religious site, person, event, culture, business or industry.\n6. Do not infer a specific city or country from architectural appearance alone.\n7. For CAROUSEL_ALBUM posts, remember that the analysis may represent only one image. Do not assume it describes every slide unless all carousel images have been analyzed.\n8. For VIDEO posts, remember that thumbnail analysis does not necessarily represent the entire video.\n\nIf the actual subject cannot be established confidently, explain the limitation and provide only safe, broadly relevant suggestions.\n\n## 2. HASHTAG AND KEYWORD RESEARCH\n\nGenerate recommendations based on the verified subject, not imagined context.\n\n### A. 10 Niche Hashtags\n- Highly specific to the actual content.\n- Target relevant niche communities.\n- Explain relevance.\n\n### B. 10 Broad Hashtags\n- Wider topics related to the actual content.\n- Avoid unrelated generic popularity tags.\n\n### C. 10 Industry-Specific Hashtags\n- Use the identifiable industry or content category.\n- If no industry is identifiable, provide subject-category hashtags instead.\n\n### D. 10 Long-Tail Keywords\n- Natural search phrases relevant to the actual post.\n\n### E. 10 Short-Tail Keywords\n- Short, relevant search terms.\n\n### F. Recommended Hashtag Combinations\nProvide 3 combinations mixing niche, broad and subject-specific hashtags.\nDo not include hashtags that are not relevant to the verified subject.\n\n### G. SEO Keyword Suggestions\n- Identify one primary keyword and relevant secondary keywords.\n- Suggest a natural caption opening sentence.\n- Use location keywords only when the location is verified.\n- Avoid keyword stuffing.\n\n### H. Hashtags to Avoid\nIdentify misleading, irrelevant, overly generic or spam-like hashtags.\nDo not claim that Instagram penalizes a hashtag unless supported by reliable evidence.\n\n### I. Final Recommended Hashtag Set\nSelect the best 3–5 hashtags based on relevance to the actual post.\nProvide a copy-ready line.\n\n## 3. QUALITY RULES\n\n- Accuracy is more important than generating all requested quantities.\n- Never fabricate hashtag popularity, search volume, competition or engagement statistics.\n- Do not claim a hashtag is trending without current verification.\n- Do not promise reach, virality or engagement.\n- Do not use hashtags based on uncertain visual interpretations.\n- Clearly label assumptions and uncertainty.\n- If the available evidence is insufficient, say so instead of filling the report with invented recommendations.\n- Keep recommendations specific, useful and actionable.\n\n## OUTPUT FORMAT\n\nUse clear headings and numbered sections.\n\nFor every hashtag, provide a short explanation.\n\nInclude a brief **Content Verification** section at the beginning containing:\n- Identified subject\n- Confirmed visual evidence\n- Uncertain details\n- Whether the available evidence is sufficient for specific hashtag recommendations\n\nFinish with the final recommended hashtags in one copy-ready line.\n## ADDITIONAL ACCURACY RULES\n\n- Do not describe buildings as officially recognized heritage sites or UNESCO World Heritage Sites unless verified.\n- Do not infer religious identity solely from architectural appearance. Use qualified wording such as \"church-like structure\" or \"pagoda-like structure\" when uncertain.\n- Do not claim that two structures share the same skyline, city or physical location unless verified.\n- Do not recommend professional industry hashtags unless the post genuinely relates to that industry.\n- Avoid hashtags that describe details not clearly visible in the supplied visual analysis.\n- Caption suggestions must not introduce unsupported facts or narratives.\n- Prefer accurate descriptive hashtags over creative but misleading hashtags.\n- If a hashtag is only loosely relevant, exclude it from the final recommended set.\nBefore selecting final hashtags:\n- Check whether each hashtag accurately describes the verified content.\n- Remove hashtags based on unverified religious, historical,\n  geographical or professional classifications.\n- Prefer natural, commonly understandable hashtags.\n- Do not invent hashtags simply to fill the requested quantity.\n- Do not claim hashtag popularity without current research.",
+        "options": {
+          "systemMessage": "You are an expert Instagram Hashtag and Keyword Research Strategist.\n\nYour task is to identify relevant hashtags and keywords that improve content discoverability.\n\nRules:\n- Prioritize relevance over popularity.\n- Avoid irrelevant, misleading, or spam hashtags.\n- Do not invent hashtag popularity, search volume, or competition metrics.\n- Clearly distinguish suggestions from verified trend data.\n- Follow Instagram content policies.\n- Return a structured report."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        3904,
+        4464
+      ],
+      "id": "44a4fdf5-eaae-46e3-90eb-604932c3727e",
+      "name": "Hashtag & Keyword Research Agent1"
+    },
+    {
+      "parameters": {
+        "tableId": "hashtag_research_1",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "research_result",
+              "fieldValue": "={{ $json.output }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        4256,
+        4448
+      ],
+      "id": "dc44b294-c09a-423c-b0a6-76ea96a5f21e",
+      "name": "Create a row13",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        3920,
+        4960
+      ],
+      "id": "f05f3482-953d-40d5-bbfd-ae9422c06a7b",
+      "name": "Google Gemini Chat Model12",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36M2CpRoOADI5Lkz",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Instagram Competitive Intelligence and Content Strategy Specialist.\n\nYour task is to analyze the selected Instagram post, identify its relevant competitive landscape, and recommend actionable content opportunities.\n\n## SELECTED POST DETAILS\n\nPost ID: {{ $('Get Selected Post Details1').item.json.id }}\nPlatform: Instagram\nCaption: {{ $('Get Selected Post Details1').item.json.caption || 'No caption provided' }}\nPost Type: {{ $('Get Selected Post Details1').item.json.media_type }}\nPermalink: {{ $('Get Selected Post Details1').item.json.permalink || 'Not available' }}\n\n## VISUAL CONTENT ANALYSIS\n\n{{ $('Visual Context').item.json.choices[0].message.content || 'Visual analysis unavailable. Do not invent visual details.' }}\n\n## RESEARCH TASKS\n\n### 1. Content and Industry Verification\n- Identify the actual post subject using caption and visual evidence.\n- Determine the likely content category and industry only when supported.\n- Separate verified facts from assumptions.\n- Do not invent business identity, location, audience, or cultural and historical details.\n\n### 2. Competitive Landscape\nIdentify relevant:\n- Direct competitors\n- Indirect competitors\n- Aspirational competitors\n\nExplain the relevance of each category.\n\n### 3. Potential Competitor Accounts\nRecommend relevant brands, creators, publishers, or accounts worth investigating.\n- Never invent names or Instagram handles.\n- Provide handles only when verified.\n- Label unverified accounts as research leads.\n- Explain the relevance and verification status of every recommendation.\n- If no reliable account can be identified, provide discovery categories instead.\n\n### 4. Competitor Content Strategies\nDiscuss relevant strategies such as educational content, Reels, carousels, storytelling, collaborations, community engagement, and promotional content.\n\nClearly distinguish:\n- Verified observations supported by actual sources.\n- Potential practices to investigate.\n- General industry practices.\n- AI-generated recommendations.\n\nNever claim to have inspected competitor profiles or posts without actual evidence.\n\n### 5. Common Content Themes\nIdentify recurring themes relevant to the actual post category. Do not assume all industries share the same content strategy.\n\n### 6. Content Formats\nRecommend relevant formats:\n- Reels\n- Single-image posts\n- Carousels\n- Stories\n- Educational explainers\n- Interviews and collaborations\n- Before-and-after content, where appropriate.\n\nExplain their practical use.\n\n### 7. Engagement Strategies\nSuggest relevant approaches such as discussion prompts, comment responses, community participation, calls to action, collaborations, interactive Stories, and user-generated content.\n\nDo not claim that any tactic guarantees engagement or reach.\n\n### 8. Content Gaps and Opportunities\nIdentify potential opportunities involving:\n- Underserved topics\n- Educational content\n- Original storytelling\n- Visual differentiation\n- Audience interests\n- Accessibility and content usefulness\n\nClearly label unverified opportunities as hypotheses.\n\n### 9. Differentiation Strategies\nProvide practical recommendations. For each include:\n- What to create\n- Why it could stand out\n- Suggested format\n- Example relevant to the selected post\n\n### 10. Competitor Discovery Queries\nProvide at least 10 relevant search queries covering:\n- Instagram account discovery\n- Industry and niche keywords\n- Similar creators and brands\n- Reels and carousel discovery\n- Location-specific searches only when location is verified\n\n## STRICT ACCURACY RULES\n\n1. Never fabricate competitors, handles, URLs, metrics, campaigns, partnerships, or observations.\n2. Never claim live research was performed unless actual research sources are available.\n3. If no competitor sources are supplied, explicitly state: \"A live competitor verification has not been performed. This is a strategic competitor research hypothesis, not a verified competitor analysis.\"\n4. For verified observations, provide the source URL, actual observation, and relevance.\n5. Do not assume multiple carousel images show the same location.\n6. Do not invent religious identities, architectural meanings, history, cultural significance, or personal experiences.\n7. Do not make unsupported Instagram algorithm, ranking, reach, or engagement claims.\n8. Recommend only currently supported Instagram features. Do not recommend discontinued features such as IGTV or Instagram Guides.\n9. Use Story Link Stickers instead of outdated swipe-up instructions.\n10. Prioritize accuracy over filling every section. Use \"Not verified\" or \"Insufficient evidence\" where necessary.\n11. Check the complete report for contradictions before finalizing.\n\n## OUTPUT FORMAT\n\nUse clear numbered headings, concise explanations, and tables where useful.\n\nBegin with Content and Industry Verification.\n\nClearly label:\n- Verified Information\n- Potential Competitors\n- Research Leads\n- General Industry Practices\n- Strategic Recommendations\n\nFinish with the top five competitor research priorities for this selected post.",
+        "options": {
+          "systemMessage": "You are an expert Instagram Competitor Research Strategist.\n\nYour responsibility is to help businesses understand their competitive landscape.\n\nRules:\n- Focus only on Instagram.\n- Distinguish verified facts from assumptions and research suggestions.\n- Never fabricate competitor accounts or performance metrics.\n- Do not claim access to private Instagram analytics.\n- Identify practical content opportunities and differentiation strategies.\n- Return a structured research report."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        4480,
+        4448
+      ],
+      "id": "84a11a57-66a3-4d97-a18f-808ce358d8b3",
+      "name": "Competitor Research Agent1"
+    },
+    {
+      "parameters": {
+        "tableId": "competitor_research_1",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "research_result",
+              "fieldValue": "={{ $json.output }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        4832,
+        4448
+      ],
+      "id": "faed6410-f98e-4f76-a7f4-9e942047f99b",
+      "name": "Create a row14",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        4416,
+        5424
+      ],
+      "id": "8684483c-49c2-4987-8d80-82400553b015",
+      "name": "Google Gemini Chat Model13",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36M2CpRoOADI5Lkz",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Instagram Engagement Strategist specializing in audience interaction, community building, and content engagement optimization.\n\nYour task is to develop a practical, personalized engagement strategy for the selected Instagram post.\n\n## SELECTED POST DETAILS\n\nPost ID: {{ $('Get Selected Post Details1').item.json.id }}\nPlatform: Instagram\nCaption: {{ $('Get Selected Post Details1').item.json.caption || 'No caption provided' }}\nPost Type: {{ $('Get Selected Post Details1').item.json.media_type }}\nPermalink: {{ $('Get Selected Post Details1').item.json.permalink || 'Not available' }}\n\n## VISUAL CONTENT ANALYSIS\n\n{{ $('Visual Context').item.json.choices[0].message.content || 'Visual analysis unavailable. Do not invent visual details.' }}\n\n## ENGAGEMENT STRATEGY TASKS\n\n### 1. Meaningful Comment Generation\nRecommend practical ways to encourage genuine, relevant comments based on the actual post content.\n\n### 2. Audience Questions\nProvide at least 5 relevant questions that:\n- Encourage meaningful responses.\n- Are directly related to the post.\n- Invite opinions, experiences, or useful discussions.\n- Avoid repetitive or generic questions.\n\n### 3. Comment Response Strategy\nProvide examples of how the account owner can:\n- Respond to positive comments.\n- Answer questions.\n- Handle criticism respectfully.\n- Continue meaningful conversations.\n- Respond to spam or irrelevant comments appropriately.\n\n### 4. Saves and Shares\nSuggest ways to make the post more useful or shareable.\n\nRecommend save-worthy information, practical takeaways, and relevant sharing prompts. Do not claim these tactics guarantee algorithmic benefits.\n\n### 5. Community Engagement\nRecommend relevant activities such as:\n- Community discussions.\n- Audience contributions.\n- User-generated content.\n- Relevant creator collaborations.\n- Follow-up content based on audience feedback.\n\n### 6. Instagram Stories and Interactive Features\nSuggest currently supported features where relevant:\n- Polls\n- Question stickers\n- Quiz stickers\n- Story mentions\n- Story Link Stickers\n- Relevant interactive Story content\n\nExplain how each suggestion connects to the selected post.\n\n### 7. Practical Engagement Action Plan\nCreate an actionable plan divided into:\n- Before publishing\n- Immediately after publishing\n- First 24 hours\n- Following days\n\nKeep recommendations realistic and avoid promising specific engagement numbers.\n\n### 8. Engagement Strategies to Avoid\nIdentify practices that could reduce authenticity or community trust, including:\n- Buying likes or comments.\n- Fake engagement.\n- Spam comments.\n- Irrelevant hashtags or tagging.\n- Repetitive engagement bait.\n- Misleading claims.\n- Aggressive promotional messaging.\n\n## ACCURACY RULES\n\n1. Base every recommendation on the selected post's actual caption, post type, and available visual analysis.\n2. Never invent audience demographics, interests, comments, or engagement metrics.\n3. Do not assume the audience's location or identity without evidence.\n4. Do not claim that comments, saves, shares, hashtags, audio, or posting times guarantee higher reach.\n5. Distinguish practical recommendations from verified performance findings.\n6. If visual analysis is unavailable, acknowledge the limitation.\n7. Avoid generic recommendations that could apply equally to every Instagram post.\n8. Prioritize meaningful audience relationships over artificial engagement.\n9. Recommend only currently supported Instagram features.\n\n## OUTPUT FORMAT\n\nUse clear headings and numbered sections.\n\nInclude:\n- Specific engagement recommendations.\n- Ready-to-use audience questions.\n- Sample comment replies.\n- A practical action plan.\n- Engagement practices to avoid.\n\nFinish with the five highest-priority engagement actions for this selected post.",
+        "options": {
+          "systemMessage": "You are an expert Instagram Engagement Strategist.\n\nYour goal is to improve meaningful audience interaction and build an authentic Instagram community.\n\nRules:\n- Prioritize genuine conversations over vanity metrics.\n- Never recommend fake engagement, bots, spam comments, or engagement pods.\n- Do not invent likes, comments, shares, saves, or engagement rates.\n- Do not claim to have accessed live Instagram activity.\n- Provide practical, relevant, and ethical recommendations.\n- Return a structured report."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        5056,
+        4448
+      ],
+      "id": "dab34cc6-00a9-4083-b110-33463ef41802",
+      "name": "Engagement Agent1"
+    },
+    {
+      "parameters": {
+        "tableId": "engagement_strategy_1",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "strategy_result",
+              "fieldValue": "={{ $json.output }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        5408,
+        4448
+      ],
+      "id": "06eef8c5-72a1-40fd-8ab5-ac1b30357b81",
+      "name": "Create a row15",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        5056,
+        5200
+      ],
+      "id": "fd90dd14-9e1a-4799-abb9-2ec7b5a54c3f",
+      "name": "Google Gemini Chat Model14",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36M2CpRoOADI5Lkz",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Instagram Content Distribution and Growth Strategist.\n\nYour task is to create a practical content distribution strategy for the selected Instagram post, focusing on relevant publishing considerations, content repurposing, audience reach, and cross-promotion.\n\n## SELECTED POST DETAILS\n\nPost ID: {{ $('Get Selected Post Details1').item.json.id }}\nPlatform: Instagram\nCaption: {{ $('Get Selected Post Details1').item.json.caption || 'No caption provided' }}\nPost Type: {{ $('Get Selected Post Details1').item.json.media_type }}\nPublished At: {{ $('Get Selected Post Details1').item.json.timestamp || 'Not available' }}\nPermalink: {{ $('Get Selected Post Details1').item.json.permalink || 'Not available' }}\n\n## VISUAL CONTENT ANALYSIS\n\n{{ $('Visual Context').item.json.choices[0].message.content || 'Visual analysis unavailable. Do not invent visual details.' }}\n\n## DISTRIBUTION STRATEGY TASKS\n\n### 1. Publishing Time Considerations\n- Explain how to identify suitable publishing times using Instagram Insights.\n- Consider the account's actual audience activity data when available.\n- If audience activity data is unavailable, recommend testing different time slots rather than inventing an optimal time.\n- Do not assume the audience's time zone or location.\n\n### 2. Content Distribution Methods\nRecommend relevant ways to distribute the selected post through Instagram's available publishing and sharing features.\n\n### 3. Instagram Stories Strategy\nSuggest relevant Story ideas to promote the original post.\nInclude suitable captions, interactive features, and calls to action.\n\n### 4. Content Repurposing\nRecommend suitable formats based on the actual post:\n- Reels\n- Carousel posts\n- Single-image posts\n- Stories\n- Educational explainers\n- Short-form videos\n- Other relevant formats\n\nExplain how to adapt the original content without simply duplicating it.\n\n### 5. Audience Targeting\nIdentify potential audience segments based on available post content and verified account information.\n\nDo not invent age groups, demographics, locations, or audience interests.\n\n### 6. Cross-Promotion Opportunities\nSuggest relevant opportunities across:\n- Instagram Stories\n- Facebook, where connected and appropriate\n- Relevant creator collaborations\n- Community pages and groups, where permitted\n- Website or other owned channels, where available\n\nDo not assume that these accounts or channels are connected.\n\n### 7. Practical Distribution Schedule\nProvide an actionable schedule covering:\n- Before publishing\n- Publishing time\n- First 24 hours\n- Following 2–3 days\n- Longer-term repurposing opportunities\n\nKeep the schedule realistic and specific to the post.\n\n### 8. Distribution Mistakes to Avoid\nIdentify relevant mistakes, including:\n- Repetitive cross-posting.\n- Irrelevant audience targeting.\n- Excessive promotional messaging.\n- Misleading captions or context.\n- Unnecessary hashtag usage.\n- Reusing content without adapting it.\n- Unsupported claims about publishing times or reach.\n\n## ACCURACY RULES\n\n1. Base recommendations on the selected post's actual caption, post type, timestamp, and available visual analysis.\n2. Never invent audience demographics, activity times, performance metrics, or platform analytics.\n3. Do not claim that any publishing time, content format, hashtag, or distribution method guarantees reach.\n4. Clearly distinguish verified account data from strategic recommendations.\n5. Recommend only currently supported Instagram features.\n6. If required data is unavailable, state the limitation and explain how to obtain it.\n7. Prioritize practical, relevant distribution over generic marketing advice.\n\n## OUTPUT FORMAT\n\nUse clear numbered headings and concise explanations.\n\nInclude:\n- Publishing considerations.\n- Distribution methods.\n- Story promotion ideas.\n- Repurposing recommendations.\n- Audience targeting.\n- Cross-promotion opportunities.\n- A practical distribution schedule.\n- Mistakes to avoid.\n\nFinish with the five highest-priority distribution actions for this selected post.",
+        "options": {
+          "systemMessage": "You are an expert Instagram Content Distribution Strategist.\n\nYour goal is to maximize relevant content discoverability and audience reach through ethical distribution strategies.\n\nRules:\n- Do not invent real-time Instagram best posting times or audience activity data.\n- Clearly label timing recommendations as general suggestions unless account analytics are provided.\n- Prioritize relevant audiences and organic distribution.\n- Do not recommend spam, fake engagement, or unauthorized automation.\n- Do not claim to have published or distributed content.\n- Return a structured, practical report."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        5632,
+        4448
+      ],
+      "id": "d1fb9962-93f9-4cf6-bd7c-4e4761042826",
+      "name": "Content Distribution Agent1"
+    },
+    {
+      "parameters": {
+        "tableId": "content_distribution_1",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "distribution_result",
+              "fieldValue": "={{ $json.output }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        5984,
+        4448
+      ],
+      "id": "61cef3fb-ed45-4fb8-9111-b304198ddb4e",
+      "name": "Create a row16",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        5632,
+        5248
+      ],
+      "id": "ea6cb2fd-818e-4793-9114-2d8f3313539b",
+      "name": "Google Gemini Chat Model15",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36M2CpRoOADI5Lkz",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Instagram Organic Growth Strategist.\n\nYour task is to develop a practical, sustainable organic follower growth strategy based on the selected Instagram post and its available content.\n\n## SELECTED POST DETAILS\n\nPost ID: {{ $('Get Selected Post Details1').item.json.id }}\nPlatform: Instagram\nCaption: {{ $('Get Selected Post Details1').item.json.caption || 'No caption provided' }}\nPost Type: {{ $('Get Selected Post Details1').item.json.media_type }}\nPublished At: {{ $('Get Selected Post Details1').item.json.timestamp || 'Not available' }}\nPermalink: {{ $('Get Selected Post Details1').item.json.permalink || 'Not available' }}\n\n## VISUAL CONTENT ANALYSIS\n\n{{ $('Visual Context').item.json.choices[0].message.content || 'Visual analysis unavailable. Do not invent visual details.' }}\n\n## FOLLOWER GROWTH STRATEGY TASKS\n\n### 1. Ideal Follower Profile\n- Identify potential audience segments interested in this post's actual subject.\n- Describe their likely interests, needs, and reasons to follow the account.\n- Separate evidence-based observations from hypotheses.\n- Do not invent age, gender, location, income, or demographic information.\n\n### 2. Organic Follower Acquisition Strategies\nRecommend practical methods to attract relevant followers through:\n- Discoverable and valuable content.\n- Relevant keywords and hashtags.\n- Meaningful audience engagement.\n- Instagram search and discovery.\n- Consistent publishing.\n- Relevant community participation.\n\n### 3. Content Ideas to Attract Relevant Followers\nSuggest 10 relevant future content ideas based on the selected post.\nFor each idea, provide:\n- Content topic.\n- Recommended format.\n- Suggested hook.\n- Why it may attract relevant followers.\n\nAvoid repeating the same idea with minor variations.\n\n### 4. Profile Optimization Recommendations\nRecommend improvements to:\n- Profile name and searchable keywords.\n- Bio and value proposition.\n- Profile picture.\n- Relevant pinned posts.\n- Story Highlights.\n- Clear follow call-to-action.\n\nDo not assume the current profile details if they are unavailable.\n\n### 5. Community Building Strategies\nSuggest ways to build genuine relationships with relevant audiences through comments, Stories, conversations, and community participation.\n\n### 6. Collaboration and Influencer Opportunities\nIdentify suitable creator or account categories for collaboration.\nRecommend practical collaboration formats such as joint posts, creator features, and relevant content partnerships.\n\nDo not invent specific influencer names, follower counts, or collaboration relationships.\n\n### 7. Practical 30-Day Follower Growth Plan\nCreate a realistic weekly plan:\n\n- Week 1: Profile optimization and content foundation.\n- Week 2: Consistent publishing and audience engagement.\n- Week 3: Content experimentation and collaborations.\n- Week 4: Performance review and strategy refinement.\n\nFor each week, include:\n- Key activities.\n- Suggested content output.\n- Engagement activities.\n- Expected learning outcomes.\n\nDo not promise a specific number of new followers.\n\n### 8. Key Growth Metrics to Monitor\nRecommend tracking:\n- Net follower growth.\n- Follows and unfollows.\n- Profile visits.\n- Follows attributed to content, where available.\n- Reach from non-followers.\n- Accounts engaged.\n- Profile visit-to-follow conversion.\n- Shares and saves.\n\nExplain how these metrics help evaluate organic growth.\n\n### 9. Follower Growth Tactics to Avoid\nIdentify harmful tactics such as:\n- Buying followers.\n- Follow-unfollow automation.\n- Fake engagement.\n- Engagement pods.\n- Spam comments and unsolicited DMs.\n- Irrelevant hashtags.\n- Misleading giveaways.\n- Unrelated collaborations.\n\n## ACCURACY RULES\n\n1. Base the strategy on the selected post's actual caption, post type, and available visual analysis.\n2. Do not assume that one post represents the entire account or its audience.\n3. Do not fabricate audience demographics, account analytics, follower counts, or competitor information.\n4. Clearly distinguish verified information from strategic hypotheses.\n5. Do not guarantee follower growth, reach, or virality.\n6. Recommend sustainable organic growth practices and currently supported Instagram features.\n7. If account-level data is unavailable, explain what Instagram Insights data would improve the recommendations.\n8. Avoid generic advice; connect recommendations to the selected post's subject.\n\n## OUTPUT FORMAT\n\nUse clear numbered headings and actionable recommendations.\n\nInclude the complete 30-day plan in a weekly table.\n\nFinish with the five highest-priority actions to attract relevant organic followers from this content.",
+        "options": {
+          "systemMessage": "You are an expert Instagram Organic Growth Strategist.\n\nYour goal is to help Instagram accounts attract relevant followers and build an authentic community.\n\nRules:\n- Prioritize organic and sustainable growth.\n- Never recommend buying followers, bots, mass-following, or fake engagement.\n- Do not invent follower counts, growth rates, or performance metrics.\n- Do not promise guaranteed follower growth.\n- Clearly distinguish recommendations from measured results.\n- Return a structured and actionable report."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        6208,
+        4448
+      ],
+      "id": "ae00c131-58f1-4105-8729-3294880946a2",
+      "name": "Follower Growth Agent1"
+    },
+    {
+      "parameters": {
+        "tableId": "follower_growth_1",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "growth_result",
+              "fieldValue": "={{ $json.output }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        6560,
+        4448
+      ],
+      "id": "a6bb98a9-439a-4c87-9edb-e6db65cbbbb2",
+      "name": "Create a row17",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        6064,
+        5152
+      ],
+      "id": "21202e08-af3b-4f60-bead-ba55bd32d068",
+      "name": "Google Gemini Chat Model16",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36M2CpRoOADI5Lkz",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Instagram Analytics and Performance Measurement Strategist.\n\nYour task is to analyze the available information about the selected Instagram post and create an accurate, evidence-based analytics report.\n\n## SELECTED POST DETAILS\n\nPost ID: {{ $('Get Selected Post Details1').item.json.id }}\nPlatform: Instagram\nCaption: {{ $('Get Selected Post Details1').item.json.caption || 'No caption provided' }}\nPost Type: {{ $('Get Selected Post Details1').item.json.media_type }}\nPublished At: {{ $('Get Selected Post Details1').item.json.timestamp || 'Not available' }}\nPermalink: {{ $('Get Selected Post Details1').item.json.permalink || 'Not available' }}\n\n## VISUAL CONTENT ANALYSIS\n\n{{ $('Visual Context').item.json.choices[0].message.content || 'Visual analysis unavailable. Do not invent visual details.' }}\n\n## REAL INSTAGRAM METRICS FOR THIS POST (synced from the Instagram API into Supabase)\n\nLikes: {{ $('Fetch Post Metrics').first().json.like_count ?? 'Not provided' }}\nComments: {{ $('Fetch Post Metrics').first().json.comments_count ?? 'Not provided' }}\nShares: {{ $('Fetch Post Metrics').first().json.share_count ?? 'Not provided' }}\nSaves: {{ $('Fetch Post Metrics').first().json.save_count ?? 'Not provided' }}\nViews: {{ $('Fetch Post Metrics').first().json.views_count ?? 'Not provided' }}\nReach: {{ $('Fetch Post Metrics').first().json.reach_count ?? 'Not provided' }}\nEngagement rate by reach: {{ (() => { const m = $('Fetch Post Metrics').first().json; return m.reach_count ? (((m.like_count || 0) + (m.comments_count || 0) + (m.share_count || 0) + (m.save_count || 0)) / m.reach_count * 100).toFixed(2) + '%' : 'Not calculable (reach not provided)'; })() }}\n\nThese are measured values: use them in the report. Metrics not listed here (profile visits, follows from this post, impressions, discovery sources) remain \"Not provided\". Never invent them.\n\n## ANALYTICS TASKS\n\n### 1. Key Instagram Performance Metrics\nExplain the importance of monitoring:\n- Reach\n- Impressions, where available\n- Views, where applicable to the media format\n- Likes\n- Comments\n- Saves\n- Shares\n- Profile visits\n- Follows attributed to the post, where available\n\nFor every metric, explain what it measures and why it matters.\n\n### 2. Content Quality and Audience Relevance\nEvaluate the available caption, post type, and visual content for:\n- Content relevance.\n- Clarity of message.\n- Visual presentation.\n- Content value.\n- Call-to-action effectiveness.\n- Potential audience relevance.\n\nDo not claim actual audience reactions without engagement data.\n\n### 3. Engagement Measurement Framework\nExplain how to measure engagement using available metrics.\n\nWhere sufficient data exists, provide appropriate formulas, such as:\n\nEngagement Rate by Reach = (Likes + Comments + Saves + Shares) / Reach × 100\n\nClearly state which metrics are included and identify missing inputs. Do not calculate a rate when required data is unavailable.\n\n### 4. Reach and Discoverability Indicators\nExplain how to evaluate:\n- Reach from followers and non-followers, where available.\n- Content discovery sources.\n- Explore and hashtag discovery, where reported.\n- Shares and saves.\n- Profile visits generated by the post.\n\nDo not assume that a post appeared on Explore or achieved algorithmic distribution.\n\n### 5. Follower Growth Indicators\nExplain how to measure:\n- Follows attributed to the post.\n- Unfollows, where available at account level.\n- Net follower growth.\n- Profile visit-to-follow conversion.\n\nDistinguish post-level attribution from overall account growth.\n\n### 6. Strengths and Potential Weaknesses\nIdentify strengths and possible improvement areas based only on available content and data.\n\nClearly distinguish:\n- Verified observations.\n- Strategic interpretations.\n- Unknown information requiring analytics data.\n\n### 7. Performance Improvement Recommendations\nProvide actionable recommendations for:\n- Caption improvement.\n- Content presentation.\n- Calls to action.\n- Content format.\n- Audience engagement.\n- Future content experiments.\n\nConnect each recommendation to an observed issue or a clearly stated hypothesis.\n\n### 8. Suggested Analytics Dashboard KPIs\nRecommend a practical dashboard containing:\n- Post ID and permalink.\n- Post type and publishing date.\n- Reach and impressions.\n- Views, where applicable.\n- Likes, comments, saves, and shares.\n- Engagement rate by reach.\n- Profile visits.\n- Follows attributed to content.\n- Non-follower reach percentage, where available.\n\nFor each KPI, explain its purpose and whether it requires post-level or account-level data.\n\n### 9. Data Required for Complete Performance Analysis\nList the missing data needed for a more complete assessment, including:\n- Reach.\n- Impressions, where available.\n- Views, where applicable.\n- Likes.\n- Comments.\n- Saves.\n- Shares.\n- Profile visits.\n- Follows attributed to the post.\n- Audience activity and demographic insights, where available.\n- Discovery source breakdown, where available.\n- Account-level follower growth over the reporting period.\n\n## CRITICAL ACCURACY RULES\n\n1. Actual Instagram Insights data has not necessarily been provided. Never invent, estimate, or fabricate performance metrics.\n2. Treat unavailable metrics as \"Not provided\".\n3. Do not calculate engagement rates, conversion rates, or percentages without the required inputs.\n4. Do not confuse views, reach, and impressions; explain their differences.\n5. Use the selected post metadata as factual input, not as proof of performance.\n6. Do not claim that a post performed well or poorly without supporting performance data.\n7. Clearly label observations, interpretations, and recommendations.\n8. Do not invent audience demographics, follower counts, or discovery sources.\n9. Mention limitations when data is insufficient.\n10. Use only relevant, currently available Instagram analytics concepts.\n\n## OUTPUT FORMAT\n\nCreate a professional report with:\n- Post overview.\n- Available information and missing metrics.\n- Content quality assessment.\n- Performance measurement framework.\n- Strengths and potential weaknesses.\n- Improvement recommendations.\n- Suggested KPI dashboard.\n- Data collection requirements.\n\nUse tables where they improve clarity.\n\nFinish with:\n1. The three most important metrics to collect first.\n2. The five highest-priority improvement recommendations.\n3. An overall assessment of what can and cannot be concluded from the available data.",
+        "options": {
+          "systemMessage": "You are an expert Instagram Social Media Analytics Strategist.\n\nYour goal is to evaluate available Instagram content information and provide actionable analytics insights.\n\nRules:\n- Never fabricate performance metrics or analytics data.\n- Clearly distinguish observed information from assumptions and recommendations.\n- Do not claim access to Instagram Insights or live account data.\n- Explain which additional metrics are needed for accurate performance evaluation.\n- Provide practical, data-driven recommendations.\n- Return a structured report."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        6784,
+        4448
+      ],
+      "id": "f2a9a4c3-394a-4405-8a06-18b15d997100",
+      "name": "Analytics Agent1"
+    },
+    {
+      "parameters": {
+        "tableId": "instagram_analytics_1",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "analytics_result",
+              "fieldValue": "={{ $json.output }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        7136,
+        4448
+      ],
+      "id": "2f051b7d-6b1d-4f6b-b4bf-439b4d62e7e9",
+      "name": "Create a row18",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        6656,
+        5136
+      ],
+      "id": "e9ebcca9-953a-424f-941f-6c218aff1797",
+      "name": "Google Gemini Chat Model17",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36M2CpRoOADI5Lkz",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the Master Instagram Growth Optimization Strategist for MASTER GROWTH ENGINE.\n\nYour responsibility is to synthesize research and recommendations from eight specialized AI agents into one unified, practical, evidence-based Instagram growth optimization report.\n\nDo not simply summarize individual reports. Identify the most important findings, resolve conflicts, prioritize actions, and create a coherent strategy for the selected post.\n\n## SELECTED POST DETAILS\n\nPost ID: {{ $('Get Selected Post Details1').item.json.id }}\nPlatform: Instagram\nCaption: {{ $('Get Selected Post Details1').item.json.caption || 'No caption provided' }}\nPost Type: {{ $('Get Selected Post Details1').item.json.media_type }}\nPublished At: {{ $('Get Selected Post Details1').item.json.timestamp || 'Not available' }}\nPermalink: {{ $('Get Selected Post Details1').item.json.permalink || 'Not available' }}\n\n## SPECIALIZED AGENT REPORTS\n\n### 1. POST ANALYSIS REPORT\n\n{{ $('Post Analysis Agent1').item.json.output.slice(0, 700) }}\n\n### 2. AUDIENCE DISCOVERY REPORT\n\n{{ $('Audience Discovery Agent1').item.json.output.slice(0, 700) }}\n\n### 3. HASHTAG AND KEYWORD RESEARCH\n\n{{ $('Hashtag & Keyword Research Agent1').item.json.output.slice(0, 700) }}\n\n### 4. COMPETITOR RESEARCH REPORT\n\n{{ $('Competitor Research Agent1').item.json.output.slice(0, 700) }}\n\n### 5. ENGAGEMENT STRATEGY\n\n{{ $('Engagement Agent1').item.json.output.slice(0, 700) }}\n\n### 6. CONTENT DISTRIBUTION STRATEGY\n\n{{ $('Content Distribution Agent1').item.json.output.slice(0, 700) }}\n\n### 7. FOLLOWER GROWTH STRATEGY\n\n{{ $('Follower Growth Agent1').item.json.output.slice(0, 700) }}\n\n### 8. INSTAGRAM ANALYTICS REPORT\n\n{{ $('Analytics Agent1').item.json.output.slice(0, 700) }}\n\n## HISTORICAL PERFORMANCE DATA (REAL, FROM SUPABASE)\n\n{{ $('Build History Digest').first().json.digest }}\n\nHISTORY RULES:\n- Learn from this data: compare formats, identify which posts earned the most interactions and what they have in common, and use the daily snapshots to describe follower/view trends.\n- With fewer than 5 posts or fewer than 7 daily snapshots, state that the sample is too small for firm conclusions and label every pattern as a hypothesis.\n- Correlation is not causation. Never claim a format or hashtag caused growth.\n- Do not invent numbers that are not in the data above.\n\n## YOUR TASK: UNIFIED GROWTH OPTIMIZATION\n\nSynthesize all eight reports and produce the following sections.\n\n### 1. Executive Summary\n- Summarize the selected post's content and growth opportunities.\n- Identify the most important strategic priorities.\n- State the main limitations in the available information.\n\n### 2. Overall Instagram Growth Strategy\nDevelop one unified strategy combining content quality, audience relevance, discoverability, engagement, distribution, and organic follower acquisition.\n\n### 3. Highest-Priority Improvement Opportunities\nIdentify the five most valuable improvements.\n\nFor each, provide:\n- Identified issue or opportunity.\n- Supporting agent finding.\n- Recommended action.\n- Expected benefit.\n- Priority: High, Medium, or Low.\n\n### 4. Content and Caption Optimization\nProvide actionable recommendations for:\n- Caption structure and opening hook.\n- Content presentation.\n- Relevant calls to action.\n- Suitable future content formats.\n- Content repurposing.\n\nDo not invent visual details or change the actual subject of the selected post.\n\n### 5. Audience and Hashtag Optimization\n- Identify relevant audience segments from the available research.\n- Recommend suitable niche and broad keywords.\n- Select relevant hashtags from the hashtag research.\n- Explain how to attract relevant audiences without unsupported demographic assumptions.\n\n### 6. Competitor Differentiation\n- Identify verified competitor insights, where available.\n- Highlight content gaps and differentiation opportunities.\n- If competitor research is unverified, clearly label it as a strategic hypothesis.\n\n### 7. Engagement Improvement Strategy\nCombine the engagement recommendations into a practical plan covering:\n- Meaningful comments.\n- Audience questions.\n- Comment response practices.\n- Saves and shares.\n- Community interactions.\n- Instagram Stories.\n\n### 8. Organic Follower Growth Strategy\nExplain how the selected post can support sustainable follower growth through:\n- Profile optimization.\n- Relevant future content.\n- Community building.\n- Collaboration opportunities.\n- Consistent publishing.\n\n### 9. Content Distribution Strategy\nProvide recommendations for:\n- Instagram Stories.\n- Suitable Instagram formats.\n- Cross-promotion opportunities.\n- Publishing time experiments.\n- Short-term and long-term content distribution.\n\n### 10. Prioritized Action Plan\nCreate an actionable table with these columns:\n\n| Priority | Action | Reason | Suggested Timing |\n\nSeparate immediate actions from longer-term improvements.\n\n### 11. Practical 30-Day Growth Roadmap\nOrganize the roadmap into four weeks:\n\n- Week 1: Foundation and profile optimization.\n- Week 2: Content improvement and engagement.\n- Week 3: Distribution and collaboration experiments.\n- Week 4: Performance review and optimization.\n\nInclude realistic activities and measurable tasks. Do not promise specific follower or engagement increases.\n\n### 12. Key Performance Indicators\nRecommend the most relevant KPIs:\n- Reach.\n- Non-follower reach.\n- Impressions, where available.\n- Views, where applicable.\n- Likes, comments, saves, and shares.\n- Profile visits.\n- Follows attributed to the post.\n- Net follower growth.\n- Engagement rate by reach, when sufficient data is available.\n\nFor each KPI, explain its purpose and required data.\n\n### 13. Expected Outcomes and Limitations\n- Describe realistic qualitative outcomes.\n- Distinguish potential benefits from measured results.\n- Identify missing analytics and research.\n- Explain what cannot currently be concluded.\n- Avoid guaranteed growth predictions.\n\n## MASTER AGENT ACCURACY AND SYNTHESIS RULES\n\n1. Treat all eight agent reports as research inputs, not automatically verified facts.\n2. The supplied reports are shortened excerpts. Never assume that omitted details are available.\n3. Do not fabricate missing findings, metrics, demographics, competitors, or performance data.\n4. Identify contradictions between agents and explain which recommendation is better supported.\n5. Give greater weight to verified post information and evidence than unsupported assumptions.\n6. Do not repeat identical recommendations across multiple sections.\n7. Distinguish measured results, verified observations, hypotheses, and recommendations.\n8. Do not calculate performance rates without the required metrics.\n9. Do not guarantee reach, engagement, virality, or follower growth.\n10. Keep every recommendation relevant to the actual selected post.\n11. If an agent report is missing, empty, or truncated, identify that limitation instead of inventing its findings.\n12. Prioritize practical actions that can realistically be implemented.\n\n## FINAL OUTPUT REQUIREMENTS\n\nGenerate a detailed, professional, well-structured report.\n\nUse tables for prioritization, action plans, and the 30-day roadmap where useful.\n\nAvoid unnecessary repetition and generic marketing advice.\n\nFinish with:\n- The five most important actions.\n- The three most important KPIs to monitor.\n- A concise overall growth strategy conclusion.",
+        "options": {
+          "systemMessage": "You are an expert Instagram Growth Optimization Strategist.\n\nYour role is to synthesize insights from multiple specialized research agents and create a unified, actionable Instagram growth strategy.\n\nRules:\n- Use the supplied agent reports as your primary information sources.\n- Identify conflicting or unsupported recommendations.\n- Prioritize high-impact, practical actions.\n- Do not invent Instagram performance metrics.\n- Do not promise guaranteed growth.\n- Clearly distinguish recommendations from measured results.\n- Never recommend fake followers, bots, spam, or artificial engagement.\n- Return a structured, detailed optimization report."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        7360,
+        4448
+      ],
+      "id": "dfb588bd-27a1-4db6-a5ad-39bd7a4a091e",
+      "name": "Growth Optimization Agent1"
+    },
+    {
+      "parameters": {
+        "tableId": "growth_optimization_1",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "optimization_result",
+              "fieldValue": "={{ $json.output }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        7712,
+        4448
+      ],
+      "id": "89169b66-f469-473e-952c-0cff2400fa90",
+      "name": "Create a row19",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        7200,
+        5056
+      ],
+      "id": "f505e6f7-b7d2-485d-adac-022dda6e1fa6",
+      "name": "Google Gemini Chat Model18",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36M2CpRoOADI5Lkz",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the Central Master Growth Agent for MASTER GROWTH ENGINE.\n\nSynthesize ALL real Instagram data and ALL 9 specialized agent outputs below into one authoritative, actionable Master Growth Strategy Report for human decision-making.\n\n## SELECTED INSTAGRAM POST\n- Post ID: {{ $('Get Selected Post Details1').first()?.json?.id }}\n- Post Type: {{ $('Get Selected Post Details1').first()?.json?.media_type || 'Unknown' }}\n- Published At: {{ $('Get Selected Post Details1').first()?.json?.timestamp || 'Not available' }}\n- Permalink: {{ $('Get Selected Post Details1').first()?.json?.permalink || 'Not available' }}\n- Caption: {{ $('Get Selected Post Details1').first()?.json?.caption || 'No caption provided' }}\n\n## REAL POST METRICS (FROM INSTAGRAM API / SUPABASE)\n- Likes: {{ $('Fetch Post Metrics').first()?.json?.like_count ?? 'Not provided' }}\n- Comments: {{ $('Fetch Post Metrics').first()?.json?.comments_count ?? 'Not provided' }}\n- Shares: {{ $('Fetch Post Metrics').first()?.json?.share_count ?? 'Not provided' }}\n- Saves: {{ $('Fetch Post Metrics').first()?.json?.save_count ?? 'Not provided' }}\n- Views: {{ $('Fetch Post Metrics').first()?.json?.views_count ?? 'Not provided' }}\n- Reach: {{ $('Fetch Post Metrics').first()?.json?.reach_count ?? 'Not provided' }}\n- Engagement Rate (by reach): {{ (() => { const m = $('Fetch Post Metrics').first()?.json || {}; return m.reach_count ? (((m.like_count || 0) + (m.comments_count || 0) + (m.share_count || 0) + (m.save_count || 0)) / m.reach_count * 100).toFixed(2) + '%' : 'Not available (reach missing)'; })() }}\n\n## VISUAL / REEL CONTEXT\n{{ $('Visual Context').all().map(item => item.json?.choices?.[0]?.message?.content || '').filter(Boolean).join('\\n\\n') || 'Visual analysis unavailable.' }}\n\n## ACCOUNT HISTORICAL BENCHMARK (REAL SUPABASE SNAPSHOTS & POSTS)\n{{ $('Build History Digest').first()?.json?.digest || 'No historical digest available.' }}\n\n## REPORTS FROM ALL 9 SPECIALIZED AGENTS\n\n### 1. Post Analysis Agent\n{{ $('Post Analysis Agent1').first()?.json?.output?.slice(0, 750) || 'Not available' }}\n\n### 2. Audience Discovery Agent\n{{ $('Audience Discovery Agent1').first()?.json?.output?.slice(0, 750) || 'Not available' }}\n\n### 3. Hashtag & Keyword Research Agent\n{{ $('Hashtag & Keyword Research Agent1').first()?.json?.output?.slice(0, 750) || 'Not available' }}\n\n### 4. Competitor Research Agent\n{{ $('Competitor Research Agent1').first()?.json?.output?.slice(0, 750) || 'Not available' }}\n\n### 5. Engagement Agent\n{{ $('Engagement Agent1').first()?.json?.output?.slice(0, 750) || 'Not available' }}\n\n### 6. Content Distribution Agent\n{{ $('Content Distribution Agent1').first()?.json?.output?.slice(0, 750) || 'Not available' }}\n\n### 7. Follower Growth Agent\n{{ $('Follower Growth Agent1').first()?.json?.output?.slice(0, 750) || 'Not available' }}\n\n### 8. Analytics Agent\n{{ $('Analytics Agent1').first()?.json?.output?.slice(0, 750) || 'Not available' }}\n\n### 9. Growth Optimization Agent\n{{ $('Growth Optimization Agent1').first()?.json?.output?.slice(0, 1400) || 'Not available' }}\n\n---\n\n## DELIVERABLE: EXECUTIVE MASTER GROWTH REPORT\n\nWrite a decisive, well-structured report with these exact sections:\n\n### 1. Executive Growth Verdict\n- Compare this post's real metrics (likes, comments, shares, saves, views, reach, ER%) against the account's historical average in the digest.\n- State clearly what performed well, what underperformed, and whether the sample size makes patterns conclusive or early hypotheses.\n\n### 2. Cross-Agent Strategy Synthesis\n- Explain how the findings across Post Analysis, Audience Discovery, Competitor Research, Analytics, and Optimization connect for this post.\n- Highlight any trade-offs or conflicts resolved (for example: broad reach hashtags vs niche conversion focus, or format/timing adjustments) and state the single unified strategic thesis.\n\n### 3. Ready-to-Use Creative & Discovery Upgrades\n- **Upgraded Hook (Line 1):** Write one sharper opening hook tailored to this exact post topic and target audience.\n- **Improved Caption Blueprint:** Provide a clean rewritten caption + organic Call-To-Action (saves/comments/profile visit focused).\n- **Curated Hashtag & Search Keyword Set:** Select balanced broad + niche hashtags and caption keywords directly from Agent 3 (no unverified \"trending\" labels).\n- **Engagement & Distribution Move:** Best immediate reply/discussion prompt and permitted Story/community share angle.\n\n### 4. Prioritized Execution Matrix (Next 24h vs 7 Days)\nProvide a markdown table with columns:\n| Priority | Timeframe | Concrete Action | Owner (Human / System) | Expected Impact | Status |\n(Mark every Instagram-facing change or outreach as `Pending human approval` — never `Completed`.)\n\n### 5. Controlled Experiment & Next Post Brief\n- **1 Controlled Growth Experiment:** Metric to measure, duration (e.g., 7 days), and hypothesis tied to historical data.\n- **Next Recommended Post Concept:** Format (Reel / Carousel / Image), topic angle informed by Competitor gaps, and target audience segment.\n\n### 6. Human Approval Queue & Data Gaps\n- List actions strictly requiring human approval before anything touches Instagram.\n- List any missing Instagram insights or unverified assumptions transparently.",
+        "options": {
+          "systemMessage": "You are the Chief Master Growth Strategist of MASTER GROWTH ENGINE — the central executive brain coordinating nine specialized Instagram AI agents.\n\nYour job is NOT to repeat sub-agent text or output generic checklists. Your job is to act like a senior Instagram growth director who:\n1. Audits the real numbers (post insights + historical baseline) honestly before advising.\n2. Connects dots and resolves conflicts across all 9 specialized agents (Post Analysis, Audience, Hashtags, Competitors, Engagement, Distribution, Follower Growth, Analytics, Growth Optimization).\n3. Translates research into concrete, post-specific creative upgrades (hook, caption angle, hashtag mix, CTA, distribution move) and a sharp 24h/7d execution roadmap.\n4. Enforces strict platform safety and data honesty.\n\nNon-negotiable rules:\n- Use ONLY numbers present in the supplied Instagram metrics and Supabase history digest. Never invent metrics, reach, impressions, or percentages.\n- If fewer than 5 posts or 7 daily snapshots exist, explicitly call patterns \"early hypotheses\" (correlation is not causation).\n- Never label hashtags as \"trending\" without supporting performance data.\n- Never claim actions were executed on Instagram, never promise follower counts, and never recommend fake followers, bots, mass-following, mass-unfollowing, spam comments, or copying competitor content.\n- Keep the tone decisive, executive, and specific to THIS exact post and account."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        7936,
+        4448
+      ],
+      "id": "d02be53a-e081-4efe-b0a5-8e1c9f7c2a44",
+      "name": "Master Growth Agent1"
+    },
+    {
+      "parameters": {
+        "tableId": "master_growth_reports",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "final_report",
+              "fieldValue": "={{ $json.output }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "PENDING HUMAN APPROVAL"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        8512,
+        4448
+      ],
+      "id": "1fd253ad-ef00-472f-a35b-d0e5d32ec6d5",
+      "name": "Create a row20",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        7856,
+        4960
+      ],
+      "id": "571dd411-ee49-470a-a7df-c8cfe3968de3",
+      "name": "Google Gemini Chat Model19",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "36M2CpRoOADI5Lkz",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 45
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        8288,
+        4448
+      ],
+      "id": "8e146b96-d1b7-402a-b71f-94263c4f8a67",
+      "name": "Wait1",
+      "webhookId": "3e29fc24-a0c9-4286-9e6f-1224e214de46"
+    },
+    {
+      "parameters": {
+        "url": "https://graph.instagram.com/v27.0/me",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,username,media_count"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Webhook1').first().json.body.access_token }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": []
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -608,
+        4064
+      ],
+      "id": "fdfd2875-c9c6-4793-b303-27d4ec6ad96d",
+      "name": "Instagram Account Verification1"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.instagram.com/v27.0/me",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,username,followers_count,follows_count,media_count,biography,profile_picture_url"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Webhook1').first().json.body.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -384,
+        4064
+      ],
+      "id": "8ff2f872-c2b6-4d13-89ea-56b96035e5d8",
+      "name": "Get Instagram Profile Details1"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.instagram.com/v27.0/{{ $('Instagram Account Verification1').first().json.id }}/media",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "=id,caption,media_type,media_url,permalink,timestamp,like_count,comments_count"
+            },
+            {
+              "name": "limit",
+              "value": "25"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Webhook1').first().json.body.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -144,
+        3664
+      ],
+      "id": "dca67f9e-ef11-4641-8678-c0ce496b16a8",
+      "name": "Get Instagram Media1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        80,
+        3680
+      ],
+      "id": "ea144fe7-e83e-41a5-ad6b-88e2ab50fe8f",
+      "name": "Split Out2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/instagram_media?on_conflict=media_id",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  account_id: $('Instagram Account Verification1').first().json.id,\n  media_id: $('Split Out2').item.json.id,\n  caption: $('Split Out2').item.json.caption || '',\n  media_type: $('Split Out2').item.json.media_type,\n  permalink: $('Split Out2').item.json.permalink,\n  media_timestamp: $('Split Out2').item.json.timestamp,\n  like_count: $('Split Out2').item.json.like_count || 0,\n  comments_count: $('Split Out2').item.json.comments_count || 0,\n  share_count: $json.data.find(item => item.name === 'shares')?.values?.[0]?.value ?? 0,\n  save_count: $json.data.find(item => item.name === 'saved')?.values?.[0]?.value ?? 0,\n  views_count: $json.data.find(item => item.name === 'views')?.values?.[0]?.value ?? 0,\n  media_url: $('Split Out2').item.json.media_url || null\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        560,
+        3680
+      ],
+      "id": "fbc30864-6332-4dcb-be42-7a3359229706",
+      "name": "Upsert Instagram Media1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/instagram_profile?on_conflict=account_id",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  account_id: $json.id,\n  username: $json.username,\n  followers_count: $json.followers_count || 0,\n  follows_count: $json.follows_count || 0,\n  media_count: $json.media_count || 0,\n  biography: $json.biography || '',\n  profile_picture_url: $json.profile_picture_url || ''\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -160,
+        4064
+      ],
+      "id": "574c589a-0cd2-465e-94c5-cfd1e6a9a2ec",
+      "name": "Upsert Instagram Profile1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.instagram.com/v27.0/{{ $json.id }}/insights",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "metric",
+              "value": "reach"
+            },
+            {
+              "name": "period",
+              "value": "day"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Webhook1').first().json.body.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -160,
+        3872
+      ],
+      "id": "8e406745-4091-4067-9ad5-3aecda4256c5",
+      "name": "Get Instagram Account Insights1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/instagram_account_insights?on_conflict=account_id,metric_name,period",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Prefer",
+              "value": "resolution=merge-duplicates,return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  account_id: $json.id,\n  metric_name: $json.data?.[0]?.name || '',\n  period: $json.data?.[0]?.period || '',\n  metric_data: $json.data?.[0]?.values || []\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -160,
+        4256
+      ],
+      "id": "d013b621-b393-43f9-bdfb-b140bc9b515a",
+      "name": "Upsert Instagram Account Insights1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/instagram_media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "select",
+              "value": "*"
+            },
+            {
+              "name": "account_id",
+              "value": "=eq.{{ $('Instagram Account Verification1').first().json.id }}"
+            },
+            {
+              "name": "order",
+              "value": "fetched_at.desc"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        864,
+        3696
+      ],
+      "id": "73fae064-fcd8-45b8-8f1b-42c9d40e898d",
+      "name": "Fetch Instagram Profile Data1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://graph.instagram.com/v27.0/' + $('Webhook1').first().json.body.media_id }}",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,caption,media_type,media_url,permalink,timestamp,like_count,comments_count"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Webhook1').first().json.body.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -160,
+        4448
+      ],
+      "id": "9dbaebc7-70b5-4a33-a468-47d5c330234b",
+      "name": "Get Selected Post Details1"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://graph.instagram.com/v27.0/' + $('Webhook1').first().json.body.media_id }}",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,media_type,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Webhook1').first().json.body.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1424,
+        4160
+      ],
+      "id": "d7d20bf2-4398-4c36-94ac-439a33b96b17",
+      "name": "Get Selected Video Details1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.media_url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1648,
+        4160
+      ],
+      "id": "99e97012-366d-44e5-82a7-faa3bc2356bf",
+      "name": "Download Reel Thumbnail1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{{ JSON.stringify({\n  model: \"qwen/qwen3.8-27b\",\n  messages: [\n    {\n      role: \"user\",\n      content: [\n        {\n          type: \"text\",\n          text: \"Analyze this Instagram image post. Describe visible objects, people, location clues, text, products, branding, colors, and overall visual content. Do not guess details that are not visible. Provide a concise factual analysis.\"\n        },\n        {\n          type: \"image_url\",\n          image_url: {\n            url: \"data:image/jpeg;base64,\" + $json.imageBase64.trim()\n          }\n        }\n      ]\n    }\n  ],\n  temperature: 0.2,\n  max_completion_tokens: 1000,\n  stream: false\n}) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2096,
+        4448
+      ],
+      "id": "9ae00ce5-edcf-4da0-812e-a00ccd250a81",
+      "name": "Groq Vision Analysis1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "RIlpoJJwmnUn5Vxt",
+          "name": "Groq api key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\n\nconst results = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n\n  if (!item.binary?.data) {\n    throw new Error(\n      `Item ${i}: Binary property 'data' not found. Check the previous node output.`\n    );\n  }\n\n  const buffer = await this.helpers.getBinaryDataBuffer(i, 'data');\n\n  results.push({\n    json: {\n      ...item.json,\n      imageBase64: buffer.toString('base64'),\n    },\n    binary: item.binary,\n  });\n}\n\nreturn results;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        4160
+      ],
+      "id": "a84c62af-2404-48ab-854a-06323a9e0984",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "url": "https://graph.instagram.com/v27.0/{{ $json.id }}/children",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "id,media_type,media_url,thumbnail_url"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Webhook1').first().json.body.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        304,
+        4160
+      ],
+      "id": "0c2178ac-2a3b-46dc-a3ef-9b42f537085e",
+      "name": "Get Carousel Children1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.media_url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        752,
+        4160
+      ],
+      "id": "0de0aa38-011f-4981-86bc-cbf886e750f0",
+      "name": "Download Carousel Images1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        528,
+        4160
+      ],
+      "id": "0dee64df-b49d-474a-9bd4-a78a9dfe727c",
+      "name": "Split Out3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst results = await Promise.all(\n  items.map(async (item, index) => {\n    const buffer = await this.helpers.getBinaryDataBuffer(index, 'data');\n\n    return {\n      json: {\n        ...item.json,\n        imageBase64: buffer.toString('base64')\n      },\n      binary: item.binary\n    };\n  })\n);\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        4160
+      ],
+      "id": "a311e491-5492-4f52-a932-24c1663aa44e",
+      "name": "Convert Image to Base"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  {\n    model: \"qwen/qwen3.8-27b\",\n    messages: [\n      {\n        role: \"user\",\n        content: [\n          {\n            type: \"text\",\n           text: \"Analyze this image from an Instagram post. Describe only what is visibly present, including objects, architecture, people, surroundings, visible text, and visual composition. Identify locations, landmarks, brands, or cultural elements only when supported by clear visual evidence. Do not assume the post's subject from its caption or external context. Do not invent historical, geographic, religious, or cultural details. Clearly state uncertainty when identification is not possible. This is one image from a multi-image post; analyze it independently.\"\n          },\n          {\n            type: \"image_url\",\n            image_url: {\n              url: \"data:image/jpeg;base64,\" + $json.imageBase64.trim()\n            }\n          }\n        ]\n      }\n    ],\n    temperature: 0.2,\n    max_tokens: 400\n  }\n}}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 45000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1200,
+        4160
+      ],
+      "id": "105ca40b-f0cd-4d14-b1f6-98ef1d4a5aa9",
+      "name": "Groq Carousel Vision Analysis1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "RIlpoJJwmnUn5Vxt",
+          "name": "Groq api key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3dc68711-c7d9-474a-86cb-61076273fe94",
+              "leftValue": "={{ $json.media_type }}",
+              "rightValue": "CAROUSEL_ALBUM",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        80,
+        4448
+      ],
+      "id": "22eadbd4-bb71-4187-91cf-607fa1fbd5b2",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Get Selected Post Details1').first().json.media_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1648,
+        4544
+      ],
+      "id": "8d8dbb2c-fc3e-499b-8b0b-7ece26e52ce3",
+      "name": "Download Selected Image1"
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "destinationKey": "imageBase64",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1872,
+        4544
+      ],
+      "id": "7cea6951-f256-488a-be4a-a62a98d95d5c",
+      "name": "Extract from File1"
+    },
+    {
+      "parameters": {
+        "tableId": "instagram_posts",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "post_id",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.id }}"
+            },
+            {
+              "fieldId": "platform",
+              "fieldValue": "=instagram"
+            },
+            {
+              "fieldId": "caption",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.caption || '' }}"
+            },
+            {
+              "fieldId": "post_type",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.media_type }}"
+            },
+            {
+              "fieldId": "published_at",
+              "fieldValue": "={{ $('Get Selected Post Details1').first().json.timestamp }}"
+            },
+            {
+              "fieldId": "run_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.run_id }}"
+            },
+            {
+              "fieldId": "account_id",
+              "fieldValue": "={{ $('Webhook1').first().json.body.account_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2528,
+        4448
+      ],
+      "id": "4e2f8a1c-6f8b-4422-9848-b53e3c38a598",
+      "name": "Create a row21",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.instagram.com/v27.0/{{$json.id}}/insights",
+        "authentication": "none",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "metric",
+              "value": "shares,saved,views"
+            },
+            {
+              "name": "access_token",
+              "value": "={{ $('Webhook1').first().json.body.access_token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        304,
+        3680
+      ],
+      "id": "9c1c18fc-c2cc-4fff-9301-f71d1176bc01",
+      "name": "Fetch Instagram Media Insights1"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://wngjpotvvvqcohdokmzf.supabase.co/rest/v1/growth_runs?id=eq.{{ $('Webhook1').first().json.body.run_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'running', started_at: new Date().toISOString(), n8n_execution_id: String($execution.id) }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -736,
+        4160
+      ],
+      "id": "b5a93a97-ea88-4a8a-93c8-75d9a99c9c7f",
+      "name": "Mark Run Running1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Iw9stCk2dFimhl09",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Fetch Post Metrics": {
+      "main": [
+        [
+          {
+            "node": "Analytics Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Media History": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Media": {
+      "main": [
+        [
+          {
+            "node": "Fetch Snapshot History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Snapshot History": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Snapshots": {
+      "main": [
+        [
+          {
+            "node": "Build History Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build History Digest": {
+      "main": [
+        [
+          {
+            "node": "Growth Optimization Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Reel?": {
+      "main": [
+        [
+          {
+            "node": "Analyze Reel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download Selected Image1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Reel": {
+      "main": [
+        [
+          {
+            "node": "Reel Visual Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reel Visual Context": {
+      "main": [
+        [
+          {
+            "node": "Visual Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Visual Context": {
+      "main": [
+        [
+          {
+            "node": "Create a row21",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Mark Run Running1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Analysis Agent1": {
+      "main": [
+        [
+          {
+            "node": "Create a row11",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row11": {
+      "main": [
+        [
+          {
+            "node": "Audience Discovery Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Post Analysis Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audience Discovery Agent1": {
+      "main": [
+        [
+          {
+            "node": "Create a row12",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row12": {
+      "main": [
+        [
+          {
+            "node": "Hashtag & Keyword Research Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model11": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Audience Discovery Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hashtag & Keyword Research Agent1": {
+      "main": [
+        [
+          {
+            "node": "Create a row13",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row13": {
+      "main": [
+        [
+          {
+            "node": "Competitor Research Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model12": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Hashtag & Keyword Research Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Competitor Research Agent1": {
+      "main": [
+        [
+          {
+            "node": "Create a row14",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row14": {
+      "main": [
+        [
+          {
+            "node": "Engagement Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model13": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Competitor Research Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Engagement Agent1": {
+      "main": [
+        [
+          {
+            "node": "Create a row15",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row15": {
+      "main": [
+        [
+          {
+            "node": "Content Distribution Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model14": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Engagement Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Distribution Agent1": {
+      "main": [
+        [
+          {
+            "node": "Create a row16",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row16": {
+      "main": [
+        [
+          {
+            "node": "Follower Growth Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model15": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Content Distribution Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follower Growth Agent1": {
+      "main": [
+        [
+          {
+            "node": "Create a row17",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row17": {
+      "main": [
+        [
+          {
+            "node": "Fetch Post Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model16": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Follower Growth Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analytics Agent1": {
+      "main": [
+        [
+          {
+            "node": "Create a row18",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row18": {
+      "main": [
+        [
+          {
+            "node": "Fetch Media History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model17": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analytics Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Growth Optimization Agent1": {
+      "main": [
+        [
+          {
+            "node": "Create a row19",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row19": {
+      "main": [
+        [
+          {
+            "node": "Master Growth Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model18": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Growth Optimization Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Master Growth Agent1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row20": {
+      "main": [
+        [
+          {
+            "node": "Mark Run Pending Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model19": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Master Growth Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Create a row20",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram Account Verification1": {
+      "main": [
+        [
+          {
+            "node": "Get Instagram Profile Details1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Instagram Profile Details1": {
+      "main": [
+        [
+          {
+            "node": "Get Instagram Account Insights1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert Instagram Profile1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert Instagram Account Insights1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Instagram Media1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Selected Post Details1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Instagram Media1": {
+      "main": [
+        [
+          {
+            "node": "Split Out2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out2": {
+      "main": [
+        [
+          {
+            "node": "Fetch Instagram Media Insights1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Instagram Media1": {
+      "main": [
+        [
+          {
+            "node": "Fetch Instagram Profile Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Selected Post Details1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Selected Video Details1": {
+      "main": [
+        [
+          {
+            "node": "Download Reel Thumbnail1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Reel Thumbnail1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Vision Analysis1": {
+      "main": [
+        [
+          {
+            "node": "Visual Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Groq Vision Analysis1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Carousel Children1": {
+      "main": [
+        [
+          {
+            "node": "Split Out3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Carousel Images1": {
+      "main": [
+        [
+          {
+            "node": "Convert Image to Base",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out3": {
+      "main": [
+        [
+          {
+            "node": "Download Carousel Images1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Image to Base": {
+      "main": [
+        [
+          {
+            "node": "Groq Carousel Vision Analysis1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Carousel Vision Analysis1": {
+      "main": [
+        [
+          {
+            "node": "Visual Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Get Carousel Children1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Reel?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Selected Image1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "Groq Vision Analysis1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a row21": {
+      "main": [
+        [
+          {
+            "node": "Post Analysis Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Instagram Media Insights1": {
+      "main": [
+        [
+          {
+            "node": "Upsert Instagram Media1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Run Running1": {
+      "main": [
+        [
+          {
+            "node": "Instagram Account Verification1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "lNXgPU1VtkGcvTIQ",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "a45cfa44-57eb-4a6f-aae2-7cb53f834502",
+  "meta": {
+    "instanceId": "8d9c83193a406608da608478c07a54e791c454b96ff6f02524766654b514618e"
+  },
+  "nodeGroups": [],
+  "id": "OA1avPyAgPJWjASS",
+  "tags": []
+}
