@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HexGenAI | WhatsApp AI Command Center</title>
+  <link rel="icon" type="image/jpeg" href="/dashboard/assets/hexgenai-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/dashboard/assets/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="/dashboard/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <!-- White Left Sidebar (exact reference) -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="#overview" onclick="event.preventDefault();navigateTo('overview')">
+          <img src="/dashboard/assets/hexgenai-logo.jpg" alt="HexGenAI Logo" class="brand-logo-img" />
+          <div class="brand-text">
+            <div class="brand-name">HexGenAI</div>
+            <div class="brand-tagline">Trust · Infinity · Partnership</div>
+          </div>
+        </a>
+
+        <nav class="nav">
+          <button class="nav-item active" data-section="overview" onclick="navigateTo('overview')">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2 3 10.4v10a1 1 0 0 0 1 1h5.6v-6.2h4.8v6.2H20a1 1 0 0 0 1-1v-10L12 3.2Z"/></svg>
+            </span>
+            <span>Overview</span>
+          </button>
+
+          <button class="nav-item" data-section="chats" onclick="navigateTo('chats')">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+            </span>
+            <span>Chats</span>
+            <span id="navChatsBadge" class="nav-count" style="display:none">0</span>
+          </button>
+
+          <button class="nav-item" data-section="customers" onclick="navigateTo('customers')">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span>Customers</span>
+          </button>
+
+          <button class="nav-item" data-section="settings" onclick="navigateTo('settings')">
+            <span class="nav-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            </span>
+            <span>Settings</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Green Sidebar Promo Card (exact reference) -->
+      <div class="sidebar-promo">
+        <img src="/dashboard/assets/sidebar-wa-icon.png" alt="WhatsApp" class="promo-wa-img" />
+        <p class="promo-text">Smarter WhatsApp Engagement with HexGenAI</p>
+        <button class="promo-btn" onclick="navigateTo('settings')">Learn More →</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <!-- Top Bar (exact reference) -->
+      <header class="topbar">
+        <button class="menu-btn" onclick="toggleSidebar()" aria-label="Toggle Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="globalSearch" class="search-input" placeholder="Search customers, chats..." oninput="onGlobalSearch()" />
+        </div>
+
+        <div class="topbar-right">
+          <div id="agentStatusPill" class="agent-pill">
+            <span class="agent-dot"></span>
+            <span id="agentStatusText">Agent Online</span>
+          </div>
+          <div class="profile-chip" onclick="navigateTo('settings')" title="HexGenAI Settings">
+            <span class="profile-avatar">H</span>
+            <span class="profile-name">HexGenAI Admin</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+        </div>
+      </header>
+
+      <!-- SECTION: OVERVIEW (exact reference layout) -->
+      <section id="sec-overview" class="section active">
+        <!-- Green Hero Banner with EXACT reference Robot Artwork -->
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="hero-pill">Welcome back!</span>
+            <h1 class="hero-title"><span class="green">WhatsApp</span> AI<br />Command Center</h1>
+            <p class="hero-sub">Monitor your AI agent performance and see what your customers are asking about.</p>
+            <button class="hero-btn" onclick="navigateTo('chats')">View Details →</button>
+          </div>
+          <div class="hero-art" aria-label="HexGenAI futuristic white WhatsApp AI robot">
+            <img src="/dashboard/assets/hero-robot.png" alt="Futuristic white AI robot holding glowing WhatsApp cube" class="hero-robot-img" />
+            <div class="hero-art-fade"></div>
+          </div>
+        </div>
+
+        <!-- 4 Metric Cards (exact reference) -->
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-left">
+              <div class="kpi-icon-circle soft-green">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3Zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3Zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5Zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5Z"/></svg>
+              </div>
+              <div>
+                <div id="kpiCustomers" class="kpi-num">0</div>
+                <div class="kpi-label">Total Customers</div>
+              </div>
+            </div>
+            <div id="kpiCustomersSub" class="kpi-trend">Live</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-left">
+              <div class="kpi-icon-circle mint">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.87 9.87 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91C21.96 6.45 17.5 2 12.04 2Zm3.6 13.7c-.2.56-1.15 1.07-1.6 1.14-.42.06-.95.09-1.53-.1-.35-.11-.81-.26-1.4-.52-2.46-1.06-4.07-3.55-4.19-3.71-.12-.17-1-1.33-1-2.54 0-1.2.63-1.8.85-2.04.22-.25.49-.31.65-.31h.47c.15 0 .35-.06.55.42.2.49.7 1.7.76 1.82.06.12.1.27.02.43-.08.16-.12.26-.24.4-.12.14-.26.32-.37.43-.12.12-.25.25-.11.5.14.24.63 1.03 1.35 1.67.93.83 1.71 1.08 1.95 1.2.24.12.39.1.53-.06.14-.16.61-.71.77-.95.16-.25.32-.2.55-.12.22.08 1.43.67 1.67.8.25.12.41.18.47.28.06.1.06.59-.14 1.15Z"/></svg>
+              </div>
+              <div>
+                <div id="kpiMessages" class="kpi-num">0</div>
+                <div class="kpi-label">Total Messages</div>
+              </div>
+            </div>
+            <div id="kpiMessagesSub" class="kpi-trend">0 today</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-left">
+              <div class="kpi-icon-circle mint">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-4 3V6a2 2 0 0 1 2-2Zm3 5v2h10V9H7Zm0 4v2h7v-2H7Z"/></svg>
+              </div>
+              <div>
+                <div id="kpiActiveChats" class="kpi-num">0</div>
+                <div class="kpi-label">Active Chats</div>
+              </div>
+            </div>
+            <div id="kpiActiveChatsSub" class="kpi-trend">24h</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-left">
+              <div class="kpi-icon-circle soft-green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+              </div>
+              <div>
+                <div id="kpiQualified" class="kpi-num">0</div>
+                <div class="kpi-label">Qualified Leads</div>
+              </div>
+            </div>
+            <div id="kpiQualifiedSub" class="kpi-trend">0% rate</div>
+          </div>
+        </div>
+
+        <!-- Reference 3-Column Bento Grid -->
+        <div class="bento-grid">
+          <!-- Left Top: What Customers Are Asking About -->
+          <div class="card card-asking">
+            <div class="card-head">
+              <h2 class="card-title">
+                <span class="title-ico">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 19h3V9H4v10Zm6 0h3V5h-3v14Zm6 0h3v-7h-3v7Z"/></svg>
+                </span>
+                What Customers Are Asking About
+              </h2>
+              <select id="askingRange" class="mini-select" onchange="changeAnalyticsDays(this.value)">
+                <option value="7">Last 7 Days</option>
+                <option value="30">Last 30 Days</option>
+                <option value="90">Last 90 Days</option>
+              </select>
+            </div>
+            <div id="askingList" class="asking-list">
+              <div class="empty-msg">Loading service interests...</div>
+            </div>
+          </div>
+
+          <!-- Center Top: Conversation Trends -->
+          <div class="card card-trends">
+            <div class="card-head">
+              <h2 class="card-title">
+                <span class="title-ico line">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 17l6-6 4 4 8-8"/><path d="M16 7h5v5"/></svg>
+                </span>
+                Conversation Trends
+              </h2>
+              <div class="pill-tabs" id="trendTabs">
+                <button class="pill-tab active" data-days="7" onclick="changeAnalyticsDays(7)">7D</button>
+                <button class="pill-tab" data-days="30" onclick="changeAnalyticsDays(30)">30D</button>
+                <button class="pill-tab" data-days="90" onclick="changeAnalyticsDays(90)">90D</button>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="trendChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Right Tall Panel: Live WhatsApp Chats -->
+          <div class="card card-live-chats">
+            <div class="card-head">
+              <h2 class="card-title">
+                <span class="live-dot"></span>
+                Live WhatsApp Chats
+              </h2>
+              <button class="link-btn" onclick="navigateTo('chats')">View All →</button>
+            </div>
+            <div id="liveChatsList" class="live-list">
+              <div class="empty-msg">Loading live chats...</div>
+            </div>
+          </div>
+
+          <!-- Left Bottom: Recent Customer Conversations -->
+          <div class="card card-recent">
+            <div class="card-head">
+              <h2 class="card-title">
+                <span class="title-ico">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-4 3V6a2 2 0 0 1 2-2Z"/></svg>
+                </span>
+                Recent Customer Conversations
+              </h2>
+              <button class="link-btn" onclick="navigateTo('customers')">View All →</button>
+            </div>
+            <div id="recentConvList" class="recent-list">
+              <div class="empty-msg">Loading recent conversations...</div>
+            </div>
+          </div>
+
+          <!-- Center Bottom: Service Interest Distribution -->
+          <div class="card card-dist">
+            <div class="card-head">
+              <h2 class="card-title">
+                <span class="title-ico">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 3V6a2 2 0 0 1 2-2Zm4 6v2h2v-2H8Zm3 0v2h2v-2h-2Zm3 0v2h2v-2h-2Z"/></svg>
+                </span>
+                Service Interest Distribution
+              </h2>
+            </div>
+            <div class="dist-body">
+              <div class="donut-wrap">
+                <canvas id="distChart"></canvas>
+              </div>
+              <div id="distLegend" class="dist-legend">
+                <div class="empty-msg" style="padding:8px 0">Loading...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: CHATS -->
+      <section id="sec-chats" class="section">
+        <div class="section-head">
+          <div>
+            <h2>Live WhatsApp Chats</h2>
+            <p>Inspect real customer & AI agent conversations stored in MongoDB.</p>
+          </div>
+          <button class="btn-outline" onclick="refreshAll(false)">Refresh</button>
+        </div>
+
+        <div class="chat-split">
+          <div class="card chat-list-card">
+            <div class="chat-filters">
+              <input id="chatSearch" class="field" placeholder="Search name, phone, message..." oninput="renderChatPageList()" />
+              <select id="chatStatusFilter" class="field" onchange="renderChatPageList()">
+                <option value="all">All Conversations</option>
+                <option value="active">Active (24h)</option>
+                <option value="new">New</option>
+                <option value="in_progress">In Progress</option>
+                <option value="qualified">Qualified</option>
+                <option value="converted">Converted</option>
+                <option value="lost">Lost</option>
+              </select>
+            </div>
+            <div id="chatPageList" class="chat-page-list">
+              <div class="empty-msg">Loading conversations...</div>
+            </div>
+          </div>
+
+          <div class="card chat-thread-card">
+            <div class="chat-thread-head">
+              <div>
+                <div id="threadTitle" class="thread-title">Select a conversation</div>
+                <div id="threadSub" class="thread-sub">Choose a customer on the left to read the full WhatsApp history.</div>
+              </div>
+              <div class="thread-actions">
+                <span id="threadBadge"></span>
+                <button id="threadProfileBtn" class="btn-outline" style="display:none">Lead Profile</button>
+              </div>
+            </div>
+            <div id="threadMessages" class="thread-messages">
+              <div class="empty-msg">Select a conversation to view messages.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: CUSTOMERS -->
+      <section id="sec-customers" class="section">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" style="font-size:18px">Customers & Lead Pipeline</h2>
+              <p class="card-sub">Live customer profiles from MongoDB Atlas `customers` collection.</p>
+            </div>
+            <div class="toolbar">
+              <input id="custSearch" class="field" placeholder="Search customer..." oninput="renderCustomersTable()" />
+              <select id="custStatusFilter" class="field" onchange="renderCustomersTable()">
+                <option value="all">All Statuses</option>
+                <option value="new">New</option>
+                <option value="in_progress">In Progress</option>
+                <option value="qualified">Qualified</option>
+                <option value="converted">Converted</option>
+                <option value="lost">Lost</option>
+              </select>
+              <button class="btn-green" onclick="exportCustomersCSV()">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Company / Email</th>
+                  <th>Interested Service</th>
+                  <th>Requirement</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="customersTableBody">
+                <tr><td colspan="6" class="empty-msg">Loading customers...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: SETTINGS & KNOWLEDGE BASE -->
+      <section id="sec-settings" class="section">
+        <div class="section-head">
+          <div>
+            <h2>Settings & Knowledge Base</h2>
+            <p>Live connection status, website knowledge indexing, and admin controls.</p>
+          </div>
+          <button class="btn-outline" onclick="loadStatus();loadKnowledge()">Re-Check Status</button>
+        </div>
+
+        <div class="settings-grid">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:12px">System Status</h3>
+            <div class="status-row"><span>MongoDB Atlas</span><strong id="stMongo">Checking...</strong></div>
+            <div class="status-row"><span>WhatsApp Cloud API</span><strong id="stWa">Checking...</strong></div>
+            <div class="status-row"><span>Webhook Verify Token</span><strong id="stVerify">Checking...</strong></div>
+            <div class="status-row"><span>Groq AI Agent</span><strong id="stGroq">Checking...</strong></div>
+            <div class="status-row"><span>Admin Key Protection</span><strong id="stAdmin">Checking...</strong></div>
+            <div class="status-row"><span>Auto-Refresh (20s)</span><input type="checkbox" checked onchange="toggleAutoRefresh(this.checked)" /></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:12px">Admin Session Key</h3>
+            <p class="card-sub" style="margin-bottom:12px">Used only for protected actions (Re-Crawl Website & updating lead status to Converted/Lost). Stored only in browser sessionStorage.</p>
+            <div class="toolbar">
+              <input id="adminKeyInput" type="password" class="field" style="flex:1" placeholder="Enter KNOWLEDGE_ADMIN_KEY" />
+              <button class="btn-green" onclick="saveAdminKey()">Save</button>
+            </div>
+            <div class="status-row" style="margin-top:16px"><span>Knowledge Domain</span><strong id="stDomain">—</strong></div>
+            <div class="status-row"><span>Indexed Chunks</span><strong id="stChunks">—</strong></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Website Knowledge Base</h3>
+              <p class="card-sub">Indexed sources retrieved by the WhatsApp AI agent.</p>
+            </div>
+            <div class="toolbar">
+              <input id="crawlUrl" class="field" style="min-width:220px" value="https://hexgenai.in" />
+              <button id="crawlBtn" class="btn-green" onclick="triggerRecrawl()">Re-Crawl Website</button>
+            </div>
+          </div>
+          <div id="kbList" class="kb-grid">
+            <div class="empty-msg">Loading indexed pages...</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Customer Detail Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="if(event.target===this)closeDrawer()">
+    <div class="drawer">
+      <div class="drawer-head">
+        <strong>Customer Details</strong>
+        <button class="btn-outline" onclick="closeDrawer()">Close</button>
+      </div>
+      <div id="drawerBody" class="drawer-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+</body>
+</html>

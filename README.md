@@ -1,6 +1,6 @@
 # Quantum-Agents
 
-A collection of intelligent AI agents, Generative AI applications, and automation systems developed by **Prithiviraj R**.
+A collection of intelligent AI agents, Generative AI applications, and automation systems developed by **Prithiviraj R with their team members**
 
 This repository brings together practical AI projects designed to solve real-world problems through intelligent automation.
 
@@ -55,6 +55,25 @@ An AI-powered Instagram growth and analytics platform featuring multiple intelli
 
 [View Project Documentation](./03-Instagram-Growth-Agent/)
 
+### 04. HexGenAI WhatsApp AI Agent
+
+An AI-powered WhatsApp business assistant with an integrated administrative dashboard for customer conversations, lead qualification, business knowledge management, and analytics.
+
+**Technology Stack:** Python, FastAPI, Groq GPT-OSS 120B, WhatsApp Cloud API, MongoDB, HTML, CSS, JavaScript.
+
+**Key Features**
+- AI-powered WhatsApp customer support.
+- Customer conversation history and memory.
+- Automated lead extraction and qualification.
+- Website crawling and business knowledge ingestion.
+- Integrated administrative dashboard.
+- Customer and lead management.
+- Conversation and business analytics.
+- Lead qualification and conversion tracking.
+- System status monitoring.
+
+[View Project Documentation](./04-HexGenAI-WhatsApp-Agent/)
+
 ## Technology Areas
 
 - Agentic AI
@@ -65,12 +84,16 @@ An AI-powered Instagram growth and analytics platform featuring multiple intelli
 - API Integration
 - Voice AI
 - Social Media Intelligence
+- Conversational AI
+- Business Process Automation
 
 ## Repository Structure
 
 ```text
 Quantum-Agents/
+│
 ├── README.md
+│
 ├── 01-Xexnaro-Social-Media-Agent/
 │   ├── README.md
 │   ├── package.json
@@ -81,18 +104,36 @@ Quantum-Agents/
 │   ├── colab/
 │   ├── workflows/
 │   └── sample-posters/
+│
 ├── 02-Xexnaro-Voice-Agent/
 │   ├── README.md
 │   ├── app/
 │   ├── frontend/
 │   └── requirements.txt
-└── 03-Instagram-Growth-Agent/
+│
+├── 03-Instagram-Growth-Agent/
+│   ├── README.md
+│   ├── backend/
+│   ├── frontend/
+│   ├── docs/
+│   ├── n8n/
+│   └── supabase/
+│
+└── 04-HexGenAI-WhatsApp-Agent/
     ├── README.md
-    ├── backend/
-    ├── frontend/
-    ├── docs/
-    ├── n8n/
-    └── supabase/
+    ├── app/
+    │   ├── agent/
+    │   ├── dashboard/
+    │   ├── database/
+    │   ├── services/
+    │   ├── whatsapp/
+    │   └── main.py
+    ├── knowledge_base/
+    ├── tests/
+    ├── test_agent.py
+    ├── test_memory.py
+    ├── test_mongodb.py
+    └── .gitignore
 ```
 
 ## Developer
@@ -100,3 +141,7 @@ Quantum-Agents/
 **Prithiviraj R**
 
 *Building intelligent agents for real-world automation.*
+
+GitHub: [prithvirajr203-pixel](https://github.com/prithvirajr203-pixel)
+
+Portfolio: [prithivi-portfolio-alpha.vercel.app](https://prithivi-portfolio-alpha.vercel.app/)

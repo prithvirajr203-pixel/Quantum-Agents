@@ -1,0 +1,18 @@
+.env
+.env.*
+!.env.example
+
+venv/
+venv311/
+.venv/
+__pycache__/
+.pytest_cache/
+
+*.pyc
+*.pyo
+*.log
+*.bak
+
+.DS_Store
+Thumbs.dbwhasta test id.txt
+whasta test id.txt
